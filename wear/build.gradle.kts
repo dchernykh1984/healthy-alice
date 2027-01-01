@@ -17,9 +17,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // The phone and the watch share one applicationId and one signing key: without both, the Data
-        // Layer between them delivers nothing and says nothing about it.
-        applicationId = "com.dchernykh.healthyalice"
+        applicationId = providers.gradleProperty("applicationId").get()
         // Wear OS 3, the oldest platform Google still supports.
         minSdk = 30
         targetSdk = 36
