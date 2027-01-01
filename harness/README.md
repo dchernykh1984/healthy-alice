@@ -18,6 +18,8 @@ the build, and its log under **Actions** names the file and what is wrong in it.
 | `model.name` | The model, as the service calls it |
 | `model.extra` | Anything else the service wants in every request |
 
+Which model to choose, and what to write for it: [docs/providers.md](../docs/providers.md).
+
 To get the SHA-256 of a speech model: `curl -L <address> | shasum -a 256`.
 
 An assistant that speaks English differs in three places:
@@ -37,3 +39,45 @@ and in the language of `stopWords` and of the instructions.
 
 Who the assistant is and how it behaves, in your own words. Every `.md` file is read, in the order of the
 names, so a new habit can have a file of its own.
+
+## `tools/`
+
+What the assistant can do besides talking, remembering and reminding. Each `.json` file is one thing: an address to
+read, and what the model has to fill in. No code is needed.
+
+| Field | What it is |
+| --- | --- |
+| `name` | Small Latin letters, digits and underscores |
+| `description` | What it does and when to use it, in your own language. The model knows nothing else about it |
+| `parameters` | What the model fills in: a name and what it means |
+| `url` | The address to read, `https://` only. `{place}` stands for the parameter called `place` |
+| `headers` | Anything the service wants besides, such as a key |
+| `play` | For music and stories: the answer is played rather than read |
+
+The model reads the answer and tells you what matters in it, so nearly any service that answers with JSON will do.
+
+**A service that wants a key** gets `{secret:NAME}` where the key belongs. The app then asks for it under
+**Settings, Keys**, and sends it to that service only.
+
+**To play what was found**, say in `play` where the sound is in the answer:
+
+| Field | What it is |
+| --- | --- |
+| `list` | The way to the list of recordings, such as `response.songs`. Empty if the answer is the list itself |
+| `title` | What to call one of them, made of its fields: `{artist}, {name}` |
+| `sound` | The field with the address of the sound |
+| `continues` | Whether the next one starts when one ends. `true` unless you say otherwise |
+
+Both together, for songs by independent artists from [Jamendo](https://developer.jamendo.com/v3.0/tracks):
+
+```json
+{
+  "name": "play_song",
+  "description": "Play a song by its name or by its artist. Independent artists only.",
+  "parameters": { "song": "The name of the song, the artist, or both" },
+  "url": "https://api.jamendo.com/v3.0/tracks/?client_id={secret:JAMENDO}&search={song}&limit=10",
+  "play": { "list": "results", "title": "{artist_name}, {name}", "sound": "{audio}" }
+}
+```
+
+To take a tool away, delete its file.
