@@ -4,6 +4,7 @@ import com.dchernykh.healthyalice.core.memory.Memory
 import com.dchernykh.healthyalice.core.memory.Repeat
 import com.dchernykh.healthyalice.core.model.ChatModel
 import com.dchernykh.healthyalice.core.model.Messages
+import com.dchernykh.healthyalice.core.model.ModelAnswer
 import com.dchernykh.healthyalice.core.model.ModelException
 import com.dchernykh.healthyalice.core.model.ModelTrouble
 import com.dchernykh.healthyalice.core.model.ToolCall
@@ -31,10 +32,17 @@ class Assistant(
     fun answer(command: String): String {
         val turn = mutableListOf(Messages.user(command))
         val earlier = listOf(Messages.system(situation())) + conversation.recent(clock.millis())
+        var wasSilent = false
         repeat(MAX_ROUNDS) {
             stopIfAsked()
             val answer = model.answer(earlier + turn, tools)
             stopIfAsked()
+            if (answer.isSilence) {
+                // Silence is taken for not being heard. A model lapses into it now and then, but not twice running.
+                if (wasSilent) throw ModelException(ModelTrouble.UNEXPECTED_ANSWER, "An empty answer, twice")
+                wasSilent = true
+                return@repeat
+            }
             turn += answer.message
             if (answer.calls.isEmpty()) {
                 conversation.add(turn, clock.millis())
@@ -47,6 +55,9 @@ class Assistant(
         }
         throw ModelException(ModelTrouble.UNEXPECTED_ANSWER, "No answer after $MAX_ROUNDS rounds of tools")
     }
+
+    /** A picture alone is nothing to say either. */
+    private val ModelAnswer.isSilence get() = calls.isEmpty() && text.none(Char::isLetterOrDigit)
 
     private fun stopIfAsked() {
         if (Thread.interrupted()) throw InterruptedException()
