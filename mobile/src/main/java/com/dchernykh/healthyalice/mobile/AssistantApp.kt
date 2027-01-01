@@ -23,6 +23,7 @@ import com.dchernykh.healthyalice.core.tools.Remind
 import com.dchernykh.healthyalice.core.tools.Tool
 import com.dchernykh.healthyalice.mobile.hear.Ears
 import com.dchernykh.healthyalice.mobile.hear.ListeningService
+import com.dchernykh.healthyalice.mobile.remind.Reminders
 import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.settings.PhoneSettings
 import com.dchernykh.healthyalice.mobile.speak.PhoneVoice
@@ -58,14 +59,17 @@ class AssistantApp : Application() {
     val speechModel by lazy { SpeechModelFolder(File(noBackupFilesDir, "speech"), harness.settings.speech, http) }
 
     val memory by lazy {
-        MemoryFile(File(filesDir, "memory.json")) { mutableKept.value = it }
-            .also { mutableKept.value = it.memory }
+        MemoryFile(File(filesDir, "memory.json")) {
+            mutableKept.value = it
+            reminders.setAlarm(it)
+        }.also { mutableKept.value = it.memory }
     }
     private val mutableKept = MutableStateFlow(Memory())
 
     /** What is kept, for the screen. */
     val kept: StateFlow<Memory> = mutableKept.asStateFlow()
 
+    val reminders by lazy { Reminders(this) }
     val ears by lazy { Ears(this) }
     val voice by lazy { PhoneVoice(this, language) }
     val player: Player by lazy { Player(this) { session.announce(spoken(R.string.nothing_plays)) } }
