@@ -16,6 +16,9 @@ import java.nio.ByteBuffer
 object WatchLink {
     const val TALK = "/talk"
 
+    /** What a phone with the assistant on it is known by; `res/values/wear.xml` of the phone app says it too. */
+    const val PHONE = "assistant_phone"
+
     /** The phone hands the watch a newer version of the watch app. */
     const val UPDATE = "/update"
 
