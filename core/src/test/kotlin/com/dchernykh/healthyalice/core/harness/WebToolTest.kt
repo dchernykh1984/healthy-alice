@@ -115,10 +115,17 @@ class WebToolTest {
         val expected =
             listOf(
                 Track("The Foxes: Snow", "https://example.com/stream?id=7&password=s%261"),
-                Track("Vixen: Den", "https://example.com/stream?id=a+b&password=s%261"),
+                Track("Vixen: Den", "https://example.com/stream?id=a%20b&password=s%261"),
             )
         assertEquals(expected, music.tracks)
         assertEquals(true, music.continues)
+    }
+
+    @Test
+    fun aRecordingWithASpaceInItsNameIsFound() {
+        play("""[{"title":"My song"}]""", PlaySettings(title = "{title}", sound = "https://example.com/m/{title}.mp3"))
+
+        assertEquals("https://example.com/m/My%20song.mp3", music.tracks.single().url)
     }
 
     @Test
