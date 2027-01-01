@@ -63,7 +63,6 @@ data class WebToolSettings(
         val place = Regex("\\{([a-z][a-z0-9_]*)\\}")
         val secret = Regex("\\{secret:([A-Za-z0-9_]+)\\}")
         private val toolName = Regex("[a-z][a-z0-9_]{0,63}")
-        private val keyLike = Regex("auth|key|token|secret|passw|appid", RegexOption.IGNORE_CASE)
     }
 }
 
@@ -81,20 +80,24 @@ class WebTool(
     override fun run(arguments: JsonObject): String {
         val missing = settings.parameters.keys.filter { arguments.text(it) == null }
         if (missing.isNotEmpty()) return "Not done: $missing is missing."
-        val keys = settings.secrets.associateWith { secret(it) }
-        val absent = keys.filterValues { it == null }.keys
+        val keys = settings.secrets.associateWith { secret(it).orEmpty() }
+        val absent = keys.filterValues { it.isEmpty() }.keys
         if (absent.isNotEmpty()) return "Not done: the owner has not typed the key $absent into the app's settings yet."
 
         val url =
             WebToolSettings.place
                 .replace(settings.url) { encoded(arguments.text(it.groupValues[1]).orEmpty()) }
-                .withSecrets { encoded(keys[it].orEmpty()) }
-        val headers = settings.headers.mapValues { (_, value) -> value.withSecrets { keys[it].orEmpty() } }
+                .withSecrets { encoded(keys.getValue(it)) }
+        val headers = settings.headers.mapValues { (_, value) -> value.withSecrets(keys::getValue) }
         val answer = http.ask(HttpRequest(url, headers))
+
+        // A service may repeat the key it was asked with, and the language model has no business with it.
+        fun told(text: String) =
+            keys.values.fold(text) { told, key -> told.replace(key, HIDDEN).replace(encoded(key), HIDDEN) }
         return when {
-            !answer.isSuccess -> "Not done: the service answered ${answer.status}. ${answer.body.take(MAX_CHARS)}"
-            settings.play == null -> answer.body.take(MAX_CHARS)
-            else -> play(settings.play, answer.body) { keys[it].orEmpty() }
+            !answer.isSuccess -> "Not done: the service answered ${answer.status}. ${told(answer.body).take(MAX_CHARS)}"
+            settings.play == null -> told(answer.body).take(MAX_CHARS)
+            else -> told(play(settings.play, answer.body, keys::getValue))
         }
     }
 
@@ -123,6 +126,7 @@ class WebTool(
     private companion object {
         /** The model reads every character of the answer, and the owner pays for it. */
         const val MAX_CHARS = 12_000
+        const val HIDDEN = "***"
     }
 }
 

@@ -151,6 +151,21 @@ class WebToolTest {
     }
 
     @Test
+    fun aKeyTheServiceRepeatsIsNotToldToTheModel() {
+        val echo = "No access with s&1 at https://example.com/?appid=s%261"
+        val expected = "No access with *** at https://example.com/?appid=***"
+
+        assertEquals(expected, run(answer = HttpAnswer(200, echo)))
+        assertEquals("Not done: the service answered 403. $expected", run(answer = HttpAnswer(403, echo)))
+
+        val found = """[{"title":"Snow s&1","url":"https://example.com/7?key=s%261"}]"""
+        val withKey =
+            songs.copy(url = "${songs.url}&k={secret:music}", play = PlaySettings(title = "{title}", sound = "{url}"))
+        assertContains(run(mapOf("wish" to "x"), HttpAnswer(200, found), settings = withKey), "Snow ***")
+        assertEquals("https://example.com/7?key=s%261", music.tracks.single().url, "the player needs it")
+    }
+
+    @Test
     fun nothingFoundLeavesTheMusicAsItWas() {
         val before = listOf(Track("Old", "https://example.com/old"))
         music.play(before, continues = true)
