@@ -38,6 +38,11 @@ class Player(
     /** Whether anything has sounded since the owner last asked: if nothing does, they have to hear why. */
     private var hasSounded = false
 
+    /** Whether what is on has no end, as far as anyone can tell. Known once it has been opened. */
+    private var isStation = false
+    private var triesLeft = 0
+    private val again = Runnable { open(at) }
+
     private var isPaused = false
     private var isHeld = false
     private var isInterrupted = false
@@ -70,6 +75,7 @@ class Player(
     ) = onMain {
         this.tracks = tracks
         this.continues = continues
+        isStation = false
         hasSounded = false
         claimSound()
         open(0)
@@ -115,13 +121,12 @@ class Player(
     private fun claimSound() {
         isPaused = false
         isInterrupted = false
+        triesLeft = TRIES
         audio.requestAudioFocus(musicFocus)
     }
 
     private fun open(index: Int) {
-        sounding?.release()
-        sounding = null
-        isReady = false
+        release()
         val track = tracks.getOrNull(index)
         if (track == null) {
             val wasAskedFor = tracks.isNotEmpty() && !hasSounded
@@ -129,6 +134,7 @@ class Player(
             if (wasAskedFor) onNothingPlays()
             return
         }
+        if (index != at) isStation = false
         at = index
         mutablePlaying.value = track
         val next = MediaPlayer()
@@ -137,30 +143,45 @@ class Player(
         next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         next.setOnPreparedListener {
             isReady = true
+            isStation = next.duration <= 0
             soundOrNot()
         }
         next.setOnCompletionListener { if (continues) open(at + 1) else close() }
         next.setOnErrorListener { _, _, _ ->
-            skipBroken()
+            onBroken()
             true
         }
         try {
             next.setDataSource(track.url)
             next.prepareAsync()
         } catch (_: IOException) {
-            skipBroken()
+            onBroken()
         }
     }
 
-    /** A station that is off the air gives way to the next one, until something sounds. */
-    private fun skipBroken() {
-        if (continues || !hasSounded) open(at + 1) else close()
+    /** It broke off, or would not begin. */
+    private fun onBroken() {
+        when {
+            // A station that has been on the air: the network is gone for a moment, and with it all the others too.
+            isStation && triesLeft-- > 0 -> {
+                release()
+                main.postDelayed(again, TRY_AGAIN_MS)
+            }
+            // One that is off the air gives way to the next, until something sounds.
+            !isStation && (continues || !hasSounded) -> open(at + 1)
+            else -> close()
+        }
     }
 
-    private fun close() {
+    private fun release() {
+        main.removeCallbacks(again)
         sounding?.release()
         sounding = null
         isReady = false
+    }
+
+    private fun close() {
+        release()
         mutablePlaying.value = null
         audio.abandonAudioFocusRequest(musicFocus)
         tracks = emptyList()
@@ -188,5 +209,12 @@ class Player(
 
     private fun onMain(action: () -> Unit) {
         main.post(action)
+    }
+
+    private companion object {
+        const val TRY_AGAIN_MS = 10_000L
+
+        /** Ten minutes without the network. */
+        const val TRIES = 60
     }
 }
