@@ -9,7 +9,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import com.dchernykh.healthyalice.core.music.Music
+import com.dchernykh.healthyalice.core.music.Playlist
 import com.dchernykh.healthyalice.core.music.Track
+import com.dchernykh.healthyalice.core.music.Turn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,19 +32,11 @@ class Player(
     val playing: StateFlow<Track?> = mutablePlaying.asStateFlow()
     override val isOn get() = playing.value != null
 
-    private var tracks: List<Track> = emptyList()
-    private var continues = false
-    private var at = 0
+    private var playlist: Playlist? = null
     private var sounding: MediaPlayer? = null
     private var isReady = false
-
-    /** Whether anything has sounded since the owner last asked: if nothing does, they have to hear why. */
-    private var hasSounded = false
-
-    /** Whether what is on has no end, as far as anyone can tell. Known once it has been opened. */
-    private var isStation = false
-    private var triesLeft = 0
-    private val again = Runnable { open(at) }
+    private val again = Runnable(::open)
+    private val settled = Runnable { playlist?.settled() }
 
     private var isPaused = false
     private var isHeld = false
@@ -74,12 +68,9 @@ class Player(
         tracks: List<Track>,
         continues: Boolean,
     ) = onMain {
-        this.tracks = tracks
-        this.continues = continues
-        isStation = false
-        hasSounded = false
+        playlist = Playlist(tracks, continues)
         claimSound()
-        open(0)
+        open()
     }
 
     override fun pause() =
@@ -90,22 +81,17 @@ class Player(
 
     override fun resume() =
         onMain {
-            if (playing.value == null) return@onMain
+            if (playlist == null) return@onMain
             claimSound()
-            soundOrNot()
+            if (sounding == null) open() else soundOrNot()
         }
 
-    /** After the last one comes the first again. One that is alone goes on as it is. */
+    /** One that is alone goes on as it is. */
     override fun next() =
         onMain {
-            if (playing.value == null) return@onMain
+            val turn = playlist?.next() ?: return@onMain resume()
             claimSound()
-            if (tracks.size > 1) {
-                hasSounded = false
-                open((at + 1) % tracks.size)
-            } else {
-                soundOrNot()
-            }
+            follow(turn)
         }
 
     override fun stop() = onMain(::close)
@@ -122,60 +108,54 @@ class Player(
     private fun claimSound() {
         isPaused = false
         isInterrupted = false
-        triesLeft = TRIES
         audio.requestAudioFocus(musicFocus)
     }
 
-    private fun open(index: Int) {
+    private fun open() {
         release()
-        val track = tracks.getOrNull(index)
-        if (track == null) {
-            val wasAskedFor = tracks.isNotEmpty() && !hasSounded
-            close()
-            if (wasAskedFor) onNothingPlays()
-            return
-        }
-        if (index != at) isStation = false
-        at = index
-        mutablePlaying.value = track
+        val playlist = playlist ?: return
+        mutablePlaying.value = playlist.track
         val next = MediaPlayer()
         sounding = next
         next.setAudioAttributes(sound)
         next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         next.setOnPreparedListener {
             isReady = true
-            isStation = next.duration <= 0
+            playlist.opened(next.duration)
+            main.postDelayed(settled, SETTLED_MS)
             soundOrNot()
         }
-        next.setOnCompletionListener { if (continues) open(at + 1) else close() }
+        next.setOnCompletionListener { follow(playlist.ended()) }
         next.setOnErrorListener { _, _, _ ->
-            onBroken()
+            follow(playlist.broke())
             true
         }
         try {
-            next.setDataSource(track.url)
+            next.setDataSource(playlist.track.url)
             next.prepareAsync()
         } catch (_: IOException) {
-            onBroken()
+            follow(playlist.broke())
         }
     }
 
-    /** It broke off, or would not begin. */
-    private fun onBroken() {
-        when {
-            // A station that has been on the air: the network is gone for a moment, and with it all the others too.
-            isStation && triesLeft-- > 0 -> {
+    private fun follow(turn: Turn) {
+        when (turn) {
+            Turn.OPEN -> open()
+            Turn.OPEN_LATER -> {
                 release()
                 main.postDelayed(again, TRY_AGAIN_MS)
             }
-            // One that is off the air gives way to the next, until something sounds.
-            !isStation && (continues || !hasSounded) -> open(at + 1)
-            else -> close()
+            Turn.OVER -> close()
+            Turn.NOTHING_PLAYS -> {
+                close()
+                onNothingPlays()
+            }
         }
     }
 
     private fun release() {
         main.removeCallbacks(again)
+        main.removeCallbacks(settled)
         sounding?.release()
         sounding = null
         isReady = false
@@ -183,9 +163,9 @@ class Player(
 
     private fun close() {
         release()
+        playlist = null
         mutablePlaying.value = null
         audio.abandonAudioFocusRequest(musicFocus)
-        tracks = emptyList()
     }
 
     private fun soundOrNot() {
@@ -194,7 +174,6 @@ class Player(
             if (current.isPlaying) current.pause()
         } else {
             current.start()
-            hasSounded = true
         }
     }
 
@@ -214,8 +193,6 @@ class Player(
 
     private companion object {
         const val TRY_AGAIN_MS = 10_000L
-
-        /** Ten minutes without the network. */
-        const val TRIES = 60
+        const val SETTLED_MS = 5_000L
     }
 }
