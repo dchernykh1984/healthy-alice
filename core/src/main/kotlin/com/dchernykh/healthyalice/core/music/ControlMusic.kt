@@ -17,6 +17,7 @@ class ControlMusic(
 
     override fun run(arguments: JsonObject): String {
         val act = actions[arguments.text("action")] ?: return "Nothing was done: choose one of ${actions.keys}."
+        if (!music.isOn) return "Nothing was done: nothing is on. What was stopped has to be put on anew."
         act(music)
         return "Done."
     }

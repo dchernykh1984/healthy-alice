@@ -13,9 +13,18 @@ class ControlMusicTest {
 
     @Test
     fun whatTheModelAsksForIsDone() {
+        music.play(listOf(Track("Jazz", "https://radio.example/jazz")), continues = true)
+
         listOf("pause", "resume", "next", "stop").forEach { assertEquals("Done.", ask(it)) }
 
         assertEquals(listOf("pause", "resume", "next", "stop"), music.asked)
+    }
+
+    /** "Go on" after "stop": with "done" for an answer the owner is told so, and hears nothing. */
+    @Test
+    fun withNothingOnItSaysSo() {
+        listOf("pause", "resume", "next", "stop").forEach { assertContains(ask(it), "nothing is on") }
+        assertEquals(emptyList(), music.asked)
     }
 
     @Test
