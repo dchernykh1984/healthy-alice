@@ -11,6 +11,11 @@ import java.net.HttpURLConnection
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
+/** What the harness's address gives is not what its SHA-256 says. Only another harness mends it. */
+class WrongModelException(
+    message: String,
+) : IOException(message)
+
 /**
  * The neural network that recognises speech, downloaded once and kept apart from the app.
  *
@@ -27,23 +32,32 @@ class SpeechModelFolder(
 
     val isInstalled get() = folder.isDirectory
 
-    /** Blocks for as long as the download takes. Throws [IOException] and leaves nothing half done behind. */
+    private var mistake: WrongModelException? = null
+
+    /**
+     * Blocks for as long as the download takes. Throws [IOException] and leaves nothing half done behind. After a
+     * [WrongModelException] it does not ask again until the app starts anew.
+     */
     fun install(onPercent: (Int) -> Unit = {}) {
         if (isInstalled) return
+        mistake?.let { throw it }
         // Another language's model, or what an interrupted download left.
         root.deleteRecursively()
         root.mkdirs()
         val archive = File(root, "model.zip")
         val sha256 = download(archive, onPercent)
-        if (sha256 != wanted.sha256) {
-            root.deleteRecursively()
-            throw IOException("${wanted.url} is not the file the harness names: its SHA-256 is $sha256")
-        }
+        if (sha256 != wanted.sha256) refuse(sha256)
         val draft = File(root, "draft")
         archive.inputStream().use { unpack(it, draft) }
         archive.delete()
         // The last step: a folder with the right name is always whole.
         if (!draft.renameTo(folder)) throw IOException("Cannot move the model to $folder")
+    }
+
+    private fun refuse(sha256: String): Nothing {
+        root.deleteRecursively()
+        throw WrongModelException("${wanted.url} is not the file the harness names: its SHA-256 is $sha256")
+            .also { mistake = it }
     }
 
     /** Returns the SHA-256 of what came. */
