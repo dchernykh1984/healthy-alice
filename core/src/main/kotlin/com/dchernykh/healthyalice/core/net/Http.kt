@@ -51,7 +51,11 @@ class PlatformHttp(
             connection.instanceFollowRedirects = request.headers.isEmpty()
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
-            request.headers.forEach(connection::setRequestProperty)
+            request.headers.forEach { (name, value) ->
+                // The platform's own complaint is a crash that quotes the value, and the value is most often a key.
+                if (!value.all { it in ' '..'~' }) throw IOException("$name holds a character that cannot be sent")
+                connection.setRequestProperty(name, value)
+            }
             request.body?.let { body ->
                 connection.requestMethod = "POST"
                 connection.doOutput = true

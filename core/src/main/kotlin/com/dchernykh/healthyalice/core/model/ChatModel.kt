@@ -66,9 +66,7 @@ class ChatModel(
 
     private fun ask(body: String): HttpAnswer {
         val key = key()
-        if (!settings.isChosen || key == null) {
-            throw ModelException(if (settings.isChosen) ModelTrouble.NO_KEY else ModelTrouble.NOT_CHOSEN)
-        }
+        troubleWith(key)?.let { throw ModelException(it) }
         val url = settings.baseUrl.trimEnd('/') + "/chat/completions"
         return try {
             http.ask(HttpRequest(url, mapOf("Authorization" to "Bearer $key"), body))
@@ -76,6 +74,15 @@ class ChatModel(
             throw ModelException(ModelTrouble.NO_CONNECTION, cause = e)
         }
     }
+
+    private fun troubleWith(key: String?): ModelTrouble? =
+        when {
+            !settings.isChosen -> ModelTrouble.NOT_CHOSEN
+            key == null -> ModelTrouble.NO_KEY
+            // A letter of another alphabet that looks the same, or a space in the middle: no service has such keys.
+            !key.all { it in '!'..'~' } -> ModelTrouble.KEY_REFUSED
+            else -> null
+        }
 
     private fun troubleOf(status: Int): ModelTrouble? =
         when (status) {

@@ -69,6 +69,7 @@ class ChatModelTest {
         assertEquals(ModelTrouble.NOT_CHOSEN, trouble(fine, LanguageModel()).trouble)
         assertEquals(ModelTrouble.NO_KEY, trouble(fine, key = null).trouble)
         assertEquals(ModelTrouble.KEY_REFUSED, trouble(HttpAnswer(401, "bad key")).trouble)
+        assertEquals(ModelTrouble.KEY_REFUSED, trouble(fine, key = "k-\u0441ecret").trouble, "a Cyrillic letter in it")
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(429, "slow down")).trouble)
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(402, "top up")).trouble)
         val callOfNothing = """{"choices":[{"message":{"tool_calls":[{"id":"1"}]}}]}"""
