@@ -49,7 +49,7 @@ The apps are then on the **Releases** page of your copy: `healthy-alice-mobile.a
 **Later, to take what is new here:**
 
 ```bash
-git pull upstream main && git push
+git pull --no-rebase --no-edit upstream main && git push
 ```
 
 ## What is kept secret, and where
