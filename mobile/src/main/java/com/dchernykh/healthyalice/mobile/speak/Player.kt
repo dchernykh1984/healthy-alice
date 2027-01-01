@@ -181,10 +181,11 @@ class Player(
 
     private fun soundOrNot() {
         val current = sounding?.takeIf { isReady } ?: return
-        if (isPaused || isHeld || isInterrupted) {
-            if (current.isPlaying) current.pause()
-        } else {
-            current.start()
+        when {
+            !isPaused && !isHeld && !isInterrupted -> current.start()
+            // A station goes on without us. Read in silence it costs traffic, and is late when its turn comes again.
+            isPaused && playlist?.track?.isLive == true -> release()
+            current.isPlaying -> current.pause()
         }
     }
 
