@@ -54,6 +54,16 @@ class PlatformHttpTest {
     }
 
     @Test
+    fun aKeyThatCannotBeSentIsNotQuotedInTheError() {
+        on("/echo") { it.send(200, "") }
+
+        for (key in listOf("k\u0435y", "ke\ny")) {
+            val error = assertFailsWith<IOException> { http.ask(HttpRequest("$address/echo", mapOf("X-Key" to key))) }
+            assertEquals("X-Key holds a character that cannot be sent", error.message)
+        }
+    }
+
+    @Test
     fun whatTheServiceSaysAboutARefusalIsKept() {
         on("/refused") { it.send(401, "wrong key") }
         on("/silent") { it.send(500, "") }
