@@ -71,9 +71,7 @@ class Player(
         this.tracks = tracks
         this.continues = continues
         hasSounded = false
-        isPaused = false
-        isInterrupted = false
-        audio.requestAudioFocus(musicFocus)
+        claimSound()
         open(0)
     }
 
@@ -85,17 +83,22 @@ class Player(
 
     override fun resume() =
         onMain {
-            isPaused = false
-            if (playing.value != null) audio.requestAudioFocus(musicFocus)
-            isInterrupted = false
+            if (playing.value == null) return@onMain
+            claimSound()
             soundOrNot()
         }
 
+    /** After the last one comes the first again. One that is alone goes on as it is. */
     override fun next() =
         onMain {
-            isPaused = false
-            hasSounded = false
-            open(at + 1)
+            if (playing.value == null) return@onMain
+            claimSound()
+            if (tracks.size > 1) {
+                hasSounded = false
+                open((at + 1) % tracks.size)
+            } else {
+                soundOrNot()
+            }
         }
 
     override fun stop() = onMain(::close)
@@ -107,6 +110,13 @@ class Player(
             if (held) audio.requestAudioFocus(talkFocus) else audio.abandonAudioFocusRequest(talkFocus)
             soundOrNot()
         }
+
+    /** The owner wants to hear it now, whatever has silenced it before. */
+    private fun claimSound() {
+        isPaused = false
+        isInterrupted = false
+        audio.requestAudioFocus(musicFocus)
+    }
 
     private fun open(index: Int) {
         sounding?.release()
