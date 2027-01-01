@@ -69,6 +69,8 @@ A cycle is run by a fresh agent that did not write the code, never by its author
   commit, with a test that fails without the fix where it has behaviour: shown failing, by running it
   once without the fix. One that does not hold is said out loud, with why. One that holds and is kept
   as a known limit says so in a `shortcut:` comment in the code.
+- In a stack a fix goes into the pull request that brought the code it mends, and the ones above are rebased
+  on it: each part is merged by itself and has to be right by itself.
 
 **A second finding in a place mended already is not mended alone.** List every combination the place can
 meet, put them all into one test that holds what the code does against what a person should get, and
@@ -107,7 +109,8 @@ of zeros. High: data lost or exposed, the app or the pipeline broken. Medium: wr
 meets. Low: rough edges, wording, speed.
 
 A sentence under the table says where the series stands: the exit it met, or what comes next, and which
-commits no reviewer has seen.
+commits no reviewer has seen. In a stack it also says that one series covers all the parts, and how many of
+the findings lie in the files of this one.
 
 ## Every change carries its tests
 

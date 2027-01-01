@@ -6,3 +6,9 @@
 - [ ] Nothing in `harness/`, the code or a log line holds a secret
 - [ ] CI pipeline is green
 - [ ] Branch is rebased on main before merging
+
+## Review
+
+| Cycle | Findings | High | Medium | Low | Most notable |
+| --- | --- | --- | --- | --- | --- |
+| 1 | not begun yet | | | | |
