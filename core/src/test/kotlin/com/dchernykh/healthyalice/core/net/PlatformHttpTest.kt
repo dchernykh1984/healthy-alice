@@ -3,13 +3,16 @@ package com.dchernykh.healthyalice.core.net
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlatformHttpTest {
@@ -101,6 +104,21 @@ class PlatformHttpTest {
         }
 
         assertEquals(1024 * 1024, http.ask(HttpRequest("$address/long")).body.length)
+    }
+
+    @Test
+    fun aRequestCutOffByStopLeavesTheStopToBeSeen() {
+        on("/song") { it.send(200, "") }
+        on("/slow") { Thread.sleep(900) }
+
+        // What Android's client does on a thread that is interrupted: it throws this, and takes the interruption back.
+        assertFailsWith<InterruptedIOException> {
+            http.open(HttpRequest("$address/song")) { throw InterruptedIOException("thread interrupted") }
+        }
+        assertTrue(Thread.interrupted())
+
+        assertFailsWith<SocketTimeoutException> { http.ask(HttpRequest("$address/slow")) }
+        assertFalse(Thread.interrupted(), "a slow service is not an owner who said stop")
     }
 
     @Test

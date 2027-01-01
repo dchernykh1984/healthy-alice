@@ -3,7 +3,9 @@ package com.dchernykh.healthyalice.core.net
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 
 data class HttpRequest(
@@ -51,11 +53,7 @@ class PlatformHttp(
             connection.instanceFollowRedirects = request.headers.isEmpty()
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
-            request.headers.forEach { (name, value) ->
-                // The platform's own complaint is a crash that quotes the value, and the value is most often a key.
-                if (!value.all { it in ' '..'~' }) throw IOException("$name holds a character that cannot be sent")
-                connection.setRequestProperty(name, value)
-            }
+            connection.setHeaders(request.headers)
             request.body?.let { body ->
                 connection.requestMethod = "POST"
                 connection.doOutput = true
@@ -63,10 +61,24 @@ class PlatformHttp(
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
             return read(connection)
+        } catch (e: SocketTimeoutException) {
+            // A slow service. For Java it is an interruption too.
+            throw e
+        } catch (e: InterruptedIOException) {
+            // Android's client takes the interruption back as it throws this, and the owner's "stop" would be lost.
+            Thread.currentThread().interrupt()
+            throw e
         } finally {
             connection.disconnect()
         }
     }
+
+    private fun HttpURLConnection.setHeaders(headers: Map<String, String>) =
+        headers.forEach { (name, value) ->
+            // The platform's own complaint is a crash that quotes the value, and the value is most often a key.
+            if (!value.all { it in ' '..'~' }) throw IOException("$name holds a character that cannot be sent")
+            setRequestProperty(name, value)
+        }
 
     // By hand, for InputStream.readNBytes came to Android two versions after the oldest this app runs on.
     private fun InputStream.readUpTo(limit: Int): String {
