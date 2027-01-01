@@ -25,7 +25,11 @@ class MemoryFile(
         if (changed == memory) return memory
         // Through a file beside it: a phone that dies half way through a write keeps the old memory whole.
         val draft = File(file.path + ".new")
-        draft.writeText(json.encodeToString(changed))
+        draft.outputStream().use {
+            it.write(json.encodeToString(changed).toByteArray())
+            // Else the new name may reach the disk before what it names, and a flat battery leaves an empty file.
+            it.fd.sync()
+        }
         Files.move(draft.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
         memory = changed
         onChange(changed)
