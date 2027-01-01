@@ -30,14 +30,21 @@ class Attention(
 ) {
     private val names = names.map(::words).filter { it.isNotEmpty() }
     private val stopWords = stopWords.map(::words).filter { it.isNotEmpty() }
-    private var waitingUntilMs = Long.MIN_VALUE
+
+    /** When a phrase that needs no name may begin. */
+    private var waiting = LongRange.EMPTY
 
     /** From now on the next phrase needs no name. */
     fun waitForAnswer(nowMs: Long) {
-        waitingUntilMs = nowMs + WINDOW.toMillis()
+        waiting = nowMs..nowMs + WINDOW.toMillis()
     }
 
-    fun isWaiting(nowMs: Long) = nowMs <= waitingUntilMs
+    /** From now on every phrase needs the name again. */
+    fun stopWaiting() {
+        waiting = LongRange.EMPTY
+    }
+
+    fun isWaiting(nowMs: Long) = nowMs in waiting
 
     /** Whether a phrase that may still be going on has the name in it. */
     fun isCalledIn(phrase: String) = afterNames(words(phrase)).isNotEmpty()
@@ -45,17 +52,21 @@ class Attention(
     /** Whether it ends in an order to be quiet. Obeyed at once: next to music a phrase may take long to end. */
     fun isStop(phrase: String) = command(words(phrase)) in stopWords
 
-    /** A phrase that began in time is an answer, however long it took to say. */
+    /**
+     * A phrase that began in time is an answer, however long it took to say. One that began earlier is not: people
+     * were talking, or another microphone has heard the same call.
+     */
     fun hear(
         phrase: String,
         nowMs: Long,
         beganMs: Long = nowMs,
     ): Heard {
         val said = words(phrase)
-        val waiting = isWaiting(beganMs)
-        val command = command(said) ?: said.takeIf { waiting }
-        if (command == null || said.isEmpty()) return Heard.NotForMe
-        waitingUntilMs = Long.MIN_VALUE
+        val isAnswer = isWaiting(beganMs)
+        val command = command(said) ?: said.takeIf { isAnswer }
+        val isSameCall = command?.isEmpty() == true && isWaiting(nowMs) && !isAnswer
+        if (command == null || said.isEmpty() || isSameCall) return Heard.NotForMe
+        stopWaiting()
         if (command.isEmpty()) waitForAnswer(nowMs)
         return meaning(command)
     }

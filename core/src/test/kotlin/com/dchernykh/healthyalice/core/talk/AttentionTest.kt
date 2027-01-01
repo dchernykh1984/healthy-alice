@@ -52,6 +52,23 @@ class AttentionTest {
     }
 
     @Test
+    fun whatWasBeingSaidBeforeTheCallIsNoAnswerToIt() {
+        attention.waitForAnswer(now)
+
+        assertEquals(NotForMe, attention.hear("pass me the salt", now + 900, now - 1_400))
+        assertEquals(NotForMe, attention.hear("Alice", now + 950, now - 700), "another microphone heard the same call")
+        assertEquals(Command("what time is it"), attention.hear("what time is it", now + 3_100, now + 1_900))
+    }
+
+    @Test
+    fun onceTheTalkIsOverTheNameIsNeededAgain() {
+        attention.waitForAnswer(now)
+        attention.stopWaiting()
+
+        assertEquals(NotForMe, attention.hear("pass me the salt", now + 900))
+    }
+
+    @Test
     fun theNameAndAStopWordAreNoticedBeforeAPhraseEnds() {
         assertTrue(attention.isCalledIn("la la la alice what"))
         assertFalse(attention.isCalledIn("la la la malice"))
