@@ -27,6 +27,15 @@ android {
         versionName = versionCode.toString()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the app looks for its next version. GitHub Actions names the repository it builds, so the
+        // app of a copy follows that copy; one built on a developer's machine follows nobody.
+        buildConfigField("String", "REPOSITORY", "\"${System.getenv("GITHUB_REPOSITORY").orEmpty()}\"")
+
+        // What phones run. The speech library carries 10 MB for each.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // The harness travels inside the app exactly as the owner wrote it.
@@ -48,6 +57,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The emulators of CI.
+            ndk {
+                abiFilters += "x86_64"
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -108,6 +123,12 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.play.services.wearable)
+    implementation(libs.vosk)
 
     testImplementation(libs.junit)
 
