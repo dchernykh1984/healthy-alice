@@ -130,13 +130,14 @@ class WebToolTest {
 
     @Test
     fun anAnswerThatIsTheListItselfIsPlayedToo() {
-        val stations = PlaySettings(title = "{name}", sound = "{url}", continues = false)
+        val stations = PlaySettings(title = "{name}", sound = "{url}", continues = false, live = true)
         val answer =
             """[{"name":"Calm","url":"https://radio.example.com/calm"},{"name":"Old","url":"http://example.com/old"}]"""
 
         assertContains(play(answer, stations), "Calm")
 
-        assertEquals(listOf(Track("Calm", "https://radio.example.com/calm")), music.tracks, "Android refuses http")
+        val calm = Track("Calm", "https://radio.example.com/calm", isLive = true)
+        assertEquals(listOf(calm), music.tracks, "Android refuses http")
         assertEquals(false, music.continues)
     }
 

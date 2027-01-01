@@ -121,7 +121,6 @@ class Player(
         next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         next.setOnPreparedListener {
             isReady = true
-            playlist.opened(next.duration)
             main.postDelayed(settled, SETTLED_MS)
             soundOrNot()
         }

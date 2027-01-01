@@ -1,9 +1,11 @@
 package com.dchernykh.healthyalice.core.music
 
-/** One recording, or a radio station that never ends. */
+/** One recording, or a radio station. */
 data class Track(
     val title: String,
     val url: String,
+    /** It never ends: when its sound does, the link to it is gone. */
+    val isLive: Boolean = false,
 )
 
 /** What plays songs, radio and stories, one thing at a time. No call here waits for the sound. */

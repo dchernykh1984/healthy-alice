@@ -67,6 +67,7 @@ The model reads the answer and tells you what matters in it, so nearly any servi
 | `title` | What to call one of them, made of its fields: `{artist}, {name}` |
 | `sound` | The field with the address of the sound |
 | `continues` | Whether the next one starts when one ends. `true` unless you say otherwise |
+| `live` | `true` for radio stations: they never end, so one that breaks off is opened again. `false` unless you say otherwise |
 
 Both together, for songs by independent artists from [Jamendo](https://developer.jamendo.com/v3.0/tracks):
 
