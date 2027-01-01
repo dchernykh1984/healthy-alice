@@ -20,6 +20,8 @@ language model what to do; a Wear OS watch is a microphone and a loudspeaker for
   Drive the pipeline green and stop.
 - **A review series ends at its exit.** Check the exit after every cycle, its findings checked,
   before anything else (`shipping-changes`).
+- **Every pull request shows its review.** The table of its cycles stands in its body from the day it
+  is opened, in each one of a stack, and grows by a row after every cycle (`shipping-changes`).
 - **No secret in the repository, in the harness or in the app file.** The model's key and every other
   key are typed into the app and stay on that phone; the signing key lives only in the secrets of
   GitHub Actions. A harness that holds a key does not build.

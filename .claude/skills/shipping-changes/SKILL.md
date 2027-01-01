@@ -76,8 +76,8 @@ mend everything it shows at once, looking first for the one simpler rule under w
 longer cases.
 
 While a reviewer runs, the files it reads stay as they are. Between two cycles: the fixes committed,
-the unit suite run locally, the cycle's row added to the table in the pull request's body, the branch
-pushed, then the next agent briefed.
+the unit suite run locally, the cycle's row added to the table in the body of the pull request (of each
+one in a stack), the branch pushed, then the next agent briefed.
 
 ### What a reviewer looks for
 
@@ -92,14 +92,22 @@ pushed, then the next agent briefed.
 
 ### The report
 
-A table in the pull request's body and to the maintainer, one row per cycle and a last row that adds
-them up. A cycle that found nothing is a row of zeros. High: data lost or exposed, the app or the
-pipeline broken. Medium: wrong behaviour a person meets. Low: rough edges, wording, speed.
+**Every pull request carries the table of its cycles in its body**, and so does the maintainer's report.
+It is there from the opening on: before the first cycle its only row reads `| 1 | not begun yet | | | | |`.
+In a stack each pull request has it, for whoever opens one of them does not see the others.
 
 | Cycle | Findings | High | Medium | Low | Most notable |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 3 | 0 | 1 | 2 | a reminder for 29 February never rang again |
 | **All** | 3 | 0 | 1 | 2 | |
+
+One row per cycle, added as soon as its findings are checked against the code, and a last row that adds
+them up. Only findings that hold count, at the severity they hold at; a cycle that found nothing is a row
+of zeros. High: data lost or exposed, the app or the pipeline broken. Medium: wrong behaviour a person
+meets. Low: rough edges, wording, speed.
+
+A sentence under the table says where the series stands: the exit it met, or what comes next, and which
+commits no reviewer has seen.
 
 ## Every change carries its tests
 
@@ -122,7 +130,8 @@ gh pr view <n> --json statusCheckRollup \
 ## Opening the pull request
 
 `gh pr create --base main` with a body that explains what was wrong, what changed, and what is
-deliberately out of scope. Say what you measured rather than what you assume. Then **stop**. Merging
+deliberately out of scope, and that ends with the review table, still empty. Say what you measured
+rather than what you assume. Then **stop**. Merging
 is the maintainer's; when they merge, it is `--rebase`, so every commit survives.
 
 Stacked pull requests say their part and the order: the first into `main` by rebase, then the next
