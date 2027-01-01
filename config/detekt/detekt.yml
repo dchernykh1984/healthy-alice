@@ -10,10 +10,8 @@ complexity:
     constructorThreshold: 7
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
-    # Immutable configuration types expose the same operation once per tier
-    # (default / discipline / sport), and a formatter has one small function per
-    # unit it renders. Both land just past the default of 11 while staying
-    # simple; splitting them would scatter closely related code.
+    # What listens or plays answers to many small events of Android, each with a
+    # short function of its own. Splitting them would scatter one thing.
     thresholdInClasses: 15
     thresholdInObjects: 15
 
@@ -27,5 +25,5 @@ style:
     # Magic-number noise is not useful for this UI/config code.
     active: false
   ReturnCount:
-    # Guard-clause early returns keep sensor and sync handling readable.
+    # Guard clauses keep a check next to what it guards.
     max: 3
