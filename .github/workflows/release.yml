@@ -1,0 +1,90 @@
+name: Release
+
+# Every change on main to what the apps are made of becomes a release by itself, and the phones pick it up:
+# the owner of a copy edits the harness in the browser and has nothing else to do. The version is the number
+# of commits on main, so no file holds it and a copy pulls this repository's changes without a conflict.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "harness/**"
+      - "core/**"
+      - "mobile/**"
+      - "wear/**"
+      - "gradle/**"
+      - "*.kts"
+      - "gradle.properties"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # creates the release and attaches the apps
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    # Holds the signing key, and only main may use it: a workflow pushed on another branch gets none. A
+    # private copy on GitHub's free plan has no environments; there the same secrets are the repository's.
+    environment: release
+    runs-on: ubuntu-latest
+    steps:
+      # Without the key the build would quietly make apps no phone installs.
+      - name: Check that the signing key is there
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::This repository has no signing key yet. Run scripts/signing-key.sh once on your computer, then run this workflow again."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version is counted from the whole history
+
+      - name: Count the version
+        run: echo "VERSION_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # The tests first: a harness that does not load must not reach a phone.
+      - name: Test and build the signed apps
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: ./gradlew :core:test testDebugUnitTest assembleRelease
+
+      - name: Collect the apps
+        run: |
+          mkdir dist
+          for app in mobile wear; do
+            cp "$app/build/outputs/apk/release/$app-release.apk" "dist/healthy-alice-$app.apk"
+            # R8 renames everything: without its map a crash report from this build cannot be read.
+            cp "$app/build/outputs/mapping/release/mapping.txt" "dist/$app-mapping.txt"
+          done
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in dist/*.apk; do "$apksigner" verify --print-certs "$apk"; done
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION_NUMBER" dist/* --target "$GITHUB_SHA" \
+            --title "Version $VERSION_NUMBER" --generate-notes
