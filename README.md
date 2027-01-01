@@ -76,7 +76,8 @@ adb install healthy-alice-wear.apk
 adb shell appops set com.dchernykh.healthyalice REQUEST_INSTALL_PACKAGES allow
 ```
 
-The second line lets the watch app take its updates from the phone without asking.
+The second line lets the watch app take its updates from the phone without asking. Wear OS 3 asks all the same, and
+shows the question only while the app is open on the watch.
 
 **What Google is about to change.** In 2027 it means to let phones all over the world install and update only the
 apps [whose developer has registered them](https://developer.android.com/developer-verification). Yours is not. Once
