@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one button. A tap on it while the assistant is busy takes the question back. -->
+    <string name="speak">Говорить</string>
+    <string name="connecting">Соединяюсь…</string>
+    <string name="listening">Слушаю…</string>
+    <string name="thinking">Думаю…</string>
+    <string name="quiet">Тихо</string>
+
+    <string name="no_phone">Рядом нет телефона с помощником.</string>
+    <string name="phone_lost">Телефон перестал отвечать. Попробуйте ещё раз.</string>
+</resources>
