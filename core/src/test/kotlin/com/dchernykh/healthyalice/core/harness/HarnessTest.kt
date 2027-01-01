@@ -80,6 +80,22 @@ class HarnessTest {
     }
 
     @Test
+    fun aKeyAmongWhatIsSentToTheModelIsRefusedToo() {
+        fun with(extra: String) =
+            settings.replace("\"name\": \"some-model\"", "\"name\": \"some-model\", \"extra\": $extra")
+
+        assertContains(refusal(with("{\"api_key\": \"sk-123\"}")), "[api_key]")
+        assertContains(refusal(with("{\"proxy\": [{\"Authorization\": \"Bearer sk-123\"}]}")), "[Authorization]")
+
+        val harmless = "{\"max_tokens\": 500, \"prompt_cache_key\": \"jarvis\", \"user\": \"some name\"}"
+        assertEquals(
+            3,
+            load(with(harmless))
+                .settings.model.extra.size,
+        )
+    }
+
+    @Test
     fun aHarnessWithoutAChosenModelIsWholeAndSaysSo() {
         val harness = load(settings.replace("https://example.com/v1", "").replace("some-model", ""))
 

@@ -3,7 +3,10 @@ package com.dchernykh.healthyalice.core.harness
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
 
 /** What the owner wrote in `harness/harness.json`. */
@@ -101,5 +104,22 @@ private fun HarnessSettings.problem(): String? =
             "\"speech\" needs an https address and the file's SHA-256, 64 small letters and digits"
         model.baseUrl.isNotBlank() && !model.baseUrl.startsWith("https://") ->
             "\"model.baseUrl\" has to start with https://, for the key travels with every request"
+        model.extra.keyField() != null ->
+            "\"model.extra\" holds [${model.extra.keyField()}]: a key is typed into the app, where nobody else sees it"
+        else -> null
+    }
+
+internal val keyLike = Regex("auth|key|token|secret|passw|appid", RegexOption.IGNORE_CASE)
+
+/** The name of the first field, at any depth, that looks like it holds a key. A number under it is only a limit. */
+private fun JsonElement.keyField(): String? =
+    when (this) {
+        is JsonArray -> firstNotNullOfOrNull { it.keyField() }
+        is JsonObject ->
+            entries.firstNotNullOfOrNull { (name, value) ->
+                // A name OpenAI gives to conversations that begin alike; it opens nothing.
+                val isHarmless = name == "prompt_cache_key" || (value as? JsonPrimitive)?.isString != true
+                if (!isHarmless && name.contains(keyLike)) name else value.keyField()
+            }
         else -> null
     }
