@@ -1,0 +1,82 @@
+package com.dchernykh.healthyalice.core.net
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class HttpRequest(
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+    /** JSON, sent with POST. Without one the request is a GET. */
+    val body: String? = null,
+)
+
+data class HttpAnswer(
+    val status: Int,
+    val body: String,
+) {
+    val isSuccess get() = status in 200..299
+}
+
+/** Throws [IOException] when no answer came at all: no network, no such host, or silence. */
+fun interface Http {
+    fun ask(request: HttpRequest): HttpAnswer
+}
+
+/**
+ * The platform's own client, which is all a few JSON calls need.
+ *
+ * It follows no redirect: the request carries a key in its headers, and following one would hand that key to
+ * whatever host the answer names.
+ */
+class PlatformHttp(
+    private val connectTimeoutMs: Int = 10_000,
+    private val readTimeoutMs: Int = 60_000,
+) : Http {
+    override fun ask(request: HttpRequest): HttpAnswer =
+        open(request) { connection ->
+            val stream = if (connection.responseCode < 400) connection.inputStream else connection.errorStream
+            HttpAnswer(connection.responseCode, stream?.use { it.readUpTo(MAX_BODY_BYTES) }.orEmpty())
+        }
+
+    /** Hands the connection over once it has answered, for a body too large to hold; closes it afterwards. */
+    fun <T> open(
+        request: HttpRequest,
+        read: (HttpURLConnection) -> T,
+    ): T {
+        val connection = URL(request.url).openConnection() as HttpURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = connectTimeoutMs
+            connection.readTimeout = readTimeoutMs
+            request.headers.forEach(connection::setRequestProperty)
+            request.body?.let { body ->
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray()) }
+            }
+            return read(connection)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    // By hand, for InputStream.readNBytes came to Android two versions after the oldest this app runs on.
+    private fun InputStream.readUpTo(limit: Int): String {
+        val body = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (body.size() < limit) {
+            val count = read(buffer, 0, minOf(buffer.size, limit - body.size()))
+            if (count < 0) break
+            body.write(buffer, 0, count)
+        }
+        return body.toString(Charsets.UTF_8.name())
+    }
+
+    private companion object {
+        const val MAX_BODY_BYTES = 1024 * 1024
+    }
+}
