@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
 import com.dchernykh.healthyalice.mobile.secrets.SecretStore
+import com.dchernykh.healthyalice.mobile.update.Update
 
 /** What is still missing, each with the button that leads there. Empty when all is well. */
 @Composable
@@ -46,11 +47,12 @@ internal fun ToDo(
     var looks by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { looks++ }
     val canSpeak by app.voice.canSpeak.collectAsStateWithLifecycle()
+    val update by app.updater.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askToNotify = rememberLauncherForActivityResult(RequestPermission()) { looks++ }
 
     val missing =
-        remember(looks, canSpeak) {
+        remember(looks, canSpeak, update) {
             listOfNotNull(
                 Missing(R.string.todo_model).takeUnless { app.harness.settings.model.isChosen },
                 Missing(R.string.todo_model_key, R.string.type_key, onSettings)
@@ -62,6 +64,11 @@ internal fun ToDo(
                 }.takeUnless { context.mayNotify() },
                 Missing(R.string.todo_battery, R.string.allow) { context.askToStayAwake() }
                     .takeUnless { context.staysAwake() },
+                Missing(R.string.todo_updates, R.string.allow) {
+                    context.open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, context.itself)
+                }.takeIf { app.updater.isOn && !context.packageManager.canRequestPackageInstalls() },
+                Missing(R.string.update_no_access, R.string.tab_settings, onSettings)
+                    .takeIf { update == Update.NO_ACCESS },
             )
         }
     if (missing.isEmpty()) return

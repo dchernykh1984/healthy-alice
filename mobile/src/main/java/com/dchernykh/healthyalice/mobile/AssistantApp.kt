@@ -28,6 +28,8 @@ import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.settings.PhoneSettings
 import com.dchernykh.healthyalice.mobile.speak.PhoneVoice
 import com.dchernykh.healthyalice.mobile.speak.Player
+import com.dchernykh.healthyalice.mobile.update.UpdateWorker
+import com.dchernykh.healthyalice.mobile.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +74,7 @@ class AssistantApp : Application() {
     val reminders by lazy { Reminders(this) }
     val ears by lazy { Ears(this) }
     val voice by lazy { PhoneVoice(this, language) }
+    val updater by lazy { Updater(this) }
     val player: Player by lazy { Player(this) { session.announce(spoken(R.string.nothing_plays)) } }
 
     private val language by lazy { Locale.forLanguageTag(harness.settings.language) }
@@ -92,6 +95,7 @@ class AssistantApp : Application() {
         super.onCreate()
         Notices.createChannels(this)
         memory
+        UpdateWorker.schedule(this)
         scope.launch {
             combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
                 .distinctUntilChanged()

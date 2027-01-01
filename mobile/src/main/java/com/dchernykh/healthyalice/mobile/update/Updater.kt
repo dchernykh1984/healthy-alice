@@ -1,0 +1,123 @@
+package com.dchernykh.healthyalice.mobile.update
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageInstaller.SessionParams
+import com.dchernykh.healthyalice.core.net.HttpRequest
+import com.dchernykh.healthyalice.core.update.Release
+import com.dchernykh.healthyalice.mobile.AssistantApp
+import com.dchernykh.healthyalice.mobile.BuildConfig
+import com.dchernykh.healthyalice.mobile.secrets.SecretStore
+import com.dchernykh.healthyalice.mobile.watch.Watches
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+
+enum class Update {
+    /** Nobody has looked yet. */
+    UNKNOWN,
+    LOOKING,
+    NEWEST,
+    INSTALLING,
+
+    /** GitHub does not show the releases of a private repository without a token. */
+    NO_ACCESS,
+    FAILED,
+}
+
+/** Brings both apps to the newest release of the repository this one was built from. */
+class Updater(
+    private val app: AssistantApp,
+) {
+    private val mutableState = MutableStateFlow(Update.UNKNOWN)
+    val state: StateFlow<Update> = mutableState.asStateFlow()
+
+    /** An app built on a developer's machine follows nobody. */
+    val isOn get() = BuildConfig.REPOSITORY.isNotEmpty()
+
+    private val oneAtATime = Mutex()
+
+    /** False when it is worth trying again later. When this app itself is updated, Android ends it here. */
+    suspend fun update(): Boolean =
+        oneAtATime.withLock {
+            mutableState.value = Update.LOOKING
+            mutableState.value =
+                try {
+                    withContext(Dispatchers.IO) { bringUpToDate() }
+                } catch (_: IOException) {
+                    Update.FAILED
+                }
+            mutableState.value != Update.FAILED
+        }
+
+    /** Android could not install it, or the owner said no. */
+    fun notInstalled() {
+        mutableState.value = Update.FAILED
+    }
+
+    private suspend fun bringUpToDate(): Update {
+        val answer = app.http.ask(HttpRequest(Release.latestUrl(BuildConfig.REPOSITORY), headers("application/json")))
+        if (answer.status in NO_ACCESS) return Update.NO_ACCESS
+        val release = Release.parse(answer.body).takeIf { answer.isSuccess } ?: throw IOException("No release")
+        // The watch first: once this app is updated, nobody is left here to do it.
+        Watches(app).update(release.version) { download(release.watchApp, "wear.apk") }
+        if (release.version <= BuildConfig.VERSION_CODE) return Update.NEWEST
+        install(download(release.phoneApp, "mobile.apk"))
+        return Update.INSTALLING
+    }
+
+    private fun headers(accept: String): Map<String, String> {
+        val token = app.secrets.read(SecretStore.UPDATES)
+        return mapOf("Accept" to accept) + token?.let { mapOf("Authorization" to "Bearer $it") }.orEmpty()
+    }
+
+    /** GitHub answers with the address of its storage, which is asked without the token. */
+    private fun download(
+        url: String,
+        name: String,
+    ): File {
+        val file = File(app.cacheDir, name)
+        val storage =
+            app.http.open(HttpRequest(url, headers("application/octet-stream"))) { it.getHeaderField("Location") }
+                ?: throw IOException("$url did not say where the file is")
+        app.http.open(HttpRequest(storage)) { answer ->
+            if (answer.responseCode != HttpURLConnection.HTTP_OK) throw IOException("$name: ${answer.responseCode}")
+            file.outputStream().use { answer.inputStream.copyTo(it) }
+        }
+        return file
+    }
+
+    /** Android itself refuses a file that another key has signed. */
+    private fun install(file: File) {
+        val installer = app.packageManager.packageInstaller
+        val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(app.packageName)
+        params.setRequireUserAction(SessionParams.USER_ACTION_NOT_REQUIRED)
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            session.openWrite("app", 0, file.length()).use { out ->
+                file.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            session.commit(result(id))
+        }
+        file.delete()
+    }
+
+    /** Android fills in what came of it, so the intent has to be a mutable one. */
+    private fun result(id: Int) =
+        PendingIntent
+            .getBroadcast(app, id, Intent(app, InstallReceiver::class.java), PendingIntent.FLAG_MUTABLE)
+            .intentSender
+
+    private companion object {
+        val NO_ACCESS = setOf(401, 403, 404)
+    }
+}
