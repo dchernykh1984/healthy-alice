@@ -21,6 +21,8 @@ data class PlaySettings(
     val sound: String,
     /** Whether the next recording begins by itself when one ends. */
     val continues: Boolean = true,
+    /** Whether they are radio stations, which never end: one that breaks off is opened again. */
+    val live: Boolean = false,
 ) {
     /** Throws [kotlinx.serialization.SerializationException] when the answer is not JSON. */
     internal fun tracks(
@@ -36,7 +38,7 @@ data class PlaySettings(
             val title = filled(title, recording, secret)
             val sound = filled(sound, recording, secret)
             // Android plays nothing from an address anyone on the way could change.
-            if (title != null && sound?.startsWith("https://") == true) Track(title, sound) else null
+            if (title != null && sound?.startsWith("https://") == true) Track(title, sound, live) else null
         }
     }
 

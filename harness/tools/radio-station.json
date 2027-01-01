@@ -10,6 +10,7 @@
   },
   "play": {
     "title": "{name}",
-    "sound": "{url_resolved}"
+    "sound": "{url_resolved}",
+    "live": true
   }
 }

@@ -22,20 +22,12 @@ class Playlist(
     private var at = 0
     val track get() = tracks[at]
 
-    /** Whether it has no end, as far as anyone can tell. Known once it has opened. */
-    var isStation = false
-        private set
-
     /** Whether anything has settled since the owner last asked. */
     private var hasSettled = false
 
     /** How many would not begin since then. */
     private var silent = 0
     private var triesLeft = TRIES
-
-    fun opened(durationMs: Int) {
-        isStation = durationMs <= 0
-    }
 
     /** It has been on for a while: whatever was wrong before is over. */
     fun settled() {
@@ -51,13 +43,19 @@ class Playlist(
         return open((at + 1) % tracks.size)
     }
 
-    fun ended(): Turn = if (continues && at < tracks.lastIndex) open(at + 1) else Turn.OVER
+    fun ended(): Turn =
+        when {
+            track.isLive -> broke()
+            continues && at < tracks.lastIndex -> open(at + 1)
+            else -> Turn.OVER
+        }
 
     /** It broke off, or would not begin. */
     fun broke(): Turn =
         when {
             // The network is gone for a moment, and with it all the other stations too.
-            hasSettled && isStation -> if (triesLeft-- > 0) Turn.OPEN_LATER else Turn.OVER
+            hasSettled && track.isLive -> if (triesLeft-- > 0) Turn.OPEN_LATER else Turn.OVER
+            // shortcut: a recording that breaks off is over; open it where it was once owners miss the end of a story.
             hasSettled -> ended()
             // One that is off the air gives way to the next, until each has been tried.
             ++silent < tracks.size -> open((at + 1) % tracks.size)
@@ -65,7 +63,6 @@ class Playlist(
         }
 
     private fun open(index: Int): Turn {
-        if (index != at) isStation = false
         at = index
         return Turn.OPEN
     }
