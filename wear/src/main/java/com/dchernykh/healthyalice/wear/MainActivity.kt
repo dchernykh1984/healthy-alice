@@ -1,12 +1,12 @@
 package com.dchernykh.healthyalice.wear
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,11 @@ import kotlinx.coroutines.launch
 /** Whoever opens the app has something to say, so it listens at once. */
 class MainActivity : ComponentActivity() {
     private val question by lazy { Question(applicationContext) }
+
+    // The rule is about activities with fragments, and there are none here.
+    @SuppressLint("InvalidFragmentVersionForActivityResult")
+    private val permission = registerForActivityResult(RequestPermission()) { isAllowed -> if (isAllowed) ask() }
+
     private var asking: Job? = null
     private val isAsking get() = asking?.isActive == true
 
@@ -43,18 +47,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val state by question.state.collectAsStateWithLifecycle()
-            val permission =
-                rememberLauncherForActivityResult(RequestPermission()) { isAllowed -> if (isAllowed) ask() }
-            LaunchedEffect(Unit) { if (savedInstanceState == null) askIfAllowed(permission) }
             MaterialTheme {
                 AppScaffold {
-                    Talk(state, onTap = { if (isAsking) asking?.cancel() else askIfAllowed(permission) })
+                    Talk(state, onTap = { if (isAsking) asking?.cancel() else askIfAllowed() })
                 }
             }
         }
+        if (savedInstanceState == null) askIfAllowed()
     }
 
-    private fun askIfAllowed(permission: ActivityResultLauncher<String>) {
+    /** Opened again while Android still kept it. A wrist raised to read the answer once more does not come here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (!isAsking) askIfAllowed()
+    }
+
+    private fun askIfAllowed() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             ask()
         } else {
