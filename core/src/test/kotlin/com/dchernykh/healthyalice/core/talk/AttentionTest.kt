@@ -85,6 +85,19 @@ class AttentionTest {
     }
 
     @Test
+    fun theNameSaidAgainIsStillTheName() {
+        for (phrase in listOf("Alice, Alice, stop", "Alice play this, Alice stop", "la la Alice la Alice be quiet")) {
+            assertTrue(attention.isStop(phrase), phrase)
+            assertEquals(Stop, attention.hear(phrase, now), phrase)
+        }
+        assertEquals(Called, attention.hear("Alice! Alice!", now))
+        assertEquals(Command("what time is it"), attention.hear("Alice, hey Ellis, what time is it", now))
+        assertEquals(Command("play a song about alice"), attention.hear("Alice, play a song about Alice", now))
+        assertFalse(attention.isStop("alice stop at the third alice"))
+        assertEquals(Stop, attention.hearAddressed("Alice Alice stop"))
+    }
+
+    @Test
     fun aMicrophoneOpenedByHandNeedsNoNameButTakesIt() {
         assertEquals(Command("what time is it"), attention.hearAddressed("what time is it"))
         assertEquals(Command("what time is it"), attention.hearAddressed("Alice what time is it"))

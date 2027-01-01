@@ -40,10 +40,10 @@ class Attention(
     fun isWaiting(nowMs: Long) = nowMs <= waitingUntilMs
 
     /** Whether a phrase that may still be going on has the name in it. */
-    fun isCalledIn(phrase: String) = afterName(words(phrase)) != null
+    fun isCalledIn(phrase: String) = afterNames(words(phrase)).isNotEmpty()
 
     /** Whether it ends in an order to be quiet. Obeyed at once: next to music a phrase may take long to end. */
-    fun isStop(phrase: String) = afterName(words(phrase)) in stopWords
+    fun isStop(phrase: String) = command(words(phrase)) in stopWords
 
     /** A phrase that began in time is an answer, however long it took to say. */
     fun hear(
@@ -53,8 +53,7 @@ class Attention(
     ): Heard {
         val said = words(phrase)
         val waiting = isWaiting(beganMs)
-        val afterName = afterName(said)
-        val command = afterName ?: said.takeIf { waiting }
+        val command = command(said) ?: said.takeIf { waiting }
         if (command == null || said.isEmpty()) return Heard.NotForMe
         waitingUntilMs = Long.MIN_VALUE
         if (command.isEmpty()) waitForAnswer(nowMs)
@@ -64,7 +63,7 @@ class Attention(
     /** What was said into a microphone the owner opened by hand, where the name is not needed. */
     fun hearAddressed(phrase: String): Heard {
         val said = words(phrase)
-        return meaning(afterName(said)?.takeIf { it.isNotEmpty() } ?: said)
+        return meaning(command(said)?.takeIf { it.isNotEmpty() } ?: said)
     }
 
     private fun meaning(command: List<String>): Heard =
@@ -74,12 +73,18 @@ class Attention(
             else -> Heard.Command(command.joinToString(" "))
         }
 
-    private fun afterName(said: List<String>): List<String>? =
-        said.indices.firstNotNullOfOrNull { start ->
-            names
-                .firstOrNull { name -> said.subList(start, said.size).take(name.size) == name }
-                ?.let { name -> said.drop(start + name.size) }
-        }
+    /** What follows the first name, for a later one may belong to it. Only an order to be quiet counts after any. */
+    private fun command(said: List<String>): List<String>? =
+        afterNames(said).let { commands -> commands.firstOrNull { it in stopWords } ?: commands.firstOrNull() }
+
+    private fun afterNames(said: List<String>) = said.indices.mapNotNull { withoutName(said.drop(it)) }
+
+    /** Null when it does not begin with the name. Said twice in a row it is still the name. */
+    private fun withoutName(said: List<String>): List<String>? =
+        names
+            .firstOrNull { said.take(it.size) == it }
+            ?.let { said.drop(it.size) }
+            ?.let { withoutName(it) ?: it }
 
     companion object {
         /** How long the next phrase needs no name. */
