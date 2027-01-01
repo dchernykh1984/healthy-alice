@@ -1,0 +1,15 @@
+{
+  "name": "play_radio_station",
+  "description": "Включить радиостанцию, которую назвали по имени.",
+  "parameters": {
+    "station": "Название станции так, как она сама себя пишет"
+  },
+  "url": "https://all.api.radio-browser.info/json/stations/search?name={station}&is_https=true&hidebroken=true&order=clickcount&reverse=true&limit=10",
+  "headers": {
+    "User-Agent": "voice-assistant/1.0"
+  },
+  "play": {
+    "title": "{name}",
+    "sound": "{url_resolved}"
+  }
+}

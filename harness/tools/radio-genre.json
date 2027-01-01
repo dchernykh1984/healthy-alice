@@ -1,0 +1,15 @@
+{
+  "name": "play_radio_by_genre",
+  "description": "Включить музыку: интернет-радио по жанру или настроению. Это станции, а не отдельные песни: если просят определённую песню, скажи, что такой службы пока нет, и предложи жанр. Станции сортируются по популярности.",
+  "parameters": {
+    "tag": "Один жанр или настроение латиницей, как их пишут радиостанции: pop, rock, jazz, classical, relax, chillout, lounge, sleep, retro, dance, news, kids"
+  },
+  "url": "https://all.api.radio-browser.info/json/stations/search?tag={tag}&is_https=true&hidebroken=true&order=clickcount&reverse=true&limit=10",
+  "headers": {
+    "User-Agent": "voice-assistant/1.0"
+  },
+  "play": {
+    "title": "{name}",
+    "sound": "{url_resolved}"
+  }
+}

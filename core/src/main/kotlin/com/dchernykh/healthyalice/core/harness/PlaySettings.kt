@@ -1,0 +1,73 @@
+package com.dchernykh.healthyalice.core.harness
+
+import com.dchernykh.healthyalice.core.music.Track
+import com.dchernykh.healthyalice.core.tools.text
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import java.net.URLEncoder
+
+/**
+ * Turns the answer of a [WebToolSettings] into something to listen to: where in its JSON the recordings are.
+ * `{field}` stands for a field of one of them.
+ */
+@Serializable
+data class PlaySettings(
+    /** The way to their list, such as `response.songs`. Empty when the answer is the list itself. */
+    val list: String = "",
+    val title: String,
+    /** The address of the sound. */
+    val sound: String,
+    /** Whether the next recording begins by itself when one ends. */
+    val continues: Boolean = true,
+) {
+    /** Throws [kotlinx.serialization.SerializationException] when the answer is not JSON. */
+    internal fun tracks(
+        answer: String,
+        secret: (String) -> String,
+    ): List<Track> {
+        val way = list.split('.').filter { it.isNotEmpty() }
+        val found =
+            way.fold<String, JsonElement?>(
+                Json.parseToJsonElement(answer),
+            ) { at, name -> (at as? JsonObject)?.get(name) }
+        return (found as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { recording ->
+            val title = filled(title, recording, secret)
+            val sound = filled(sound, recording, secret)
+            // Android plays nothing from an address anyone on the way could change.
+            if (title != null && sound?.startsWith("https://") == true) Track(title, sound) else null
+        }
+    }
+
+    /** Null when the recording lacks a field. In one pass: a title that reads `{secret:x}` must not become the key. */
+    private fun filled(
+        template: String,
+        recording: JsonObject,
+        secret: (String) -> String,
+    ): String? {
+        val alone = field.matchEntire(template)
+        if (alone != null) return recording.text(alone.groupValues[2])
+        var lacks = false
+        val text =
+            field.replace(template) { match ->
+                val (isSecret, name) = match.destructured
+                val value = if (isSecret.isEmpty()) recording.text(name) else secret(name)
+                if (value == null) lacks = true
+                if (template.startsWith(
+                        "https://",
+                    )
+                ) {
+                    URLEncoder.encode(value.orEmpty(), Charsets.UTF_8.name())
+                } else {
+                    value.orEmpty()
+                }
+            }
+        return text.takeUnless { lacks }
+    }
+
+    private companion object {
+        val field = Regex("\\{(secret:)?([A-Za-z0-9_]+)\\}")
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "play_story",
+  "description": "Включить сказку, рассказ или выпуск подкаста: ищет среди подкастов и включает целиком.",
+  "parameters": {
+    "wish": "Что искать, двумя-тремя словами: сказка колобок, рассказы Чехова, подкаст про космос"
+  },
+  "url": "https://itunes.apple.com/search?term={wish}&media=podcast&entity=podcastEpisode&country=RU&limit=10",
+  "play": {
+    "list": "results",
+    "title": "{trackName}, {collectionName}",
+    "sound": "{episodeUrl}",
+    "continues": false
+  }
+}
