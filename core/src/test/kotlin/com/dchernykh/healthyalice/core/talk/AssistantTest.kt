@@ -5,6 +5,7 @@ import com.dchernykh.healthyalice.core.memory.MemoryFile
 import com.dchernykh.healthyalice.core.memory.Repeat
 import com.dchernykh.healthyalice.core.model.ChatModel
 import com.dchernykh.healthyalice.core.model.ModelException
+import com.dchernykh.healthyalice.core.model.ModelTrouble
 import com.dchernykh.healthyalice.core.model.ScriptedService
 import com.dchernykh.healthyalice.core.model.ScriptedService.Companion.calls
 import com.dchernykh.healthyalice.core.model.ScriptedService.Companion.says
@@ -185,6 +186,28 @@ class AssistantTest {
 
         assertFailsWith<InterruptedException> { assistant(service, CutOff()).answer("play a song") }
         assertEquals(1, service.requests.size, "the model is not asked what to do next")
+    }
+
+    @Test
+    fun anEmptyAnswerIsAskedForOnceMoreAndThenOwnedUpTo() {
+        for (nothing in listOf("", " ", "\uD83D\uDC4D", "...")) {
+            val lapse = ScriptedService(says(nothing), says("It is ten"))
+            assertEquals("It is ten", assistant(lapse).answer("what time is it"))
+            assertEquals(lapse.messages(0), lapse.messages(1), "the same question, and no empty answer in it")
+
+            val silent = ScriptedService(*Array(9) { says(nothing) })
+            val trouble = assertFailsWith<ModelException> { assistant(silent).answer("what time is it") }
+            assertEquals(ModelTrouble.UNEXPECTED_ANSWER, trouble.trouble)
+            assertEquals(2, silent.requests.size, "the owner pays for each")
+        }
+    }
+
+    @Test
+    fun whatWasDoneBeforeAnEmptyAnswerIsNotDoneTwice() {
+        val service = ScriptedService(calls("remember" to """{"text":"Lucy is a friend"}"""), says(""), says("I will"))
+
+        assertEquals("I will", assistant(service).answer("remember that Lucy is a friend"))
+        assertEquals(listOf("Lucy is a friend"), memory.memory.facts.map { it.text })
     }
 
     @Test
