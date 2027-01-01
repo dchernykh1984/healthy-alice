@@ -32,6 +32,7 @@ class Assistant(
         val turn = mutableListOf(Messages.user(command))
         val earlier = listOf(Messages.system(situation())) + conversation.recent(clock.millis())
         repeat(MAX_ROUNDS) {
+            stopIfAsked()
             val answer = model.answer(earlier + turn, tools)
             stopIfAsked()
             turn += answer.message

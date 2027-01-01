@@ -110,6 +110,8 @@ class WebTool(
                 return "Not done: the service's answer is not JSON."
             }
         if (tracks.isEmpty()) return "Nothing was found, so nothing is playing."
+        // The network takes its time, and "stop" said meanwhile is not to be followed by music.
+        if (Thread.interrupted()) throw InterruptedException()
         music.play(tracks, settings.continues)
         val others = tracks.drop(1).joinToString("; ") { it.title }
         return "Playing now: ${tracks.first().title}. \"next\" goes on with: ${others.ifEmpty { "nothing" }}"

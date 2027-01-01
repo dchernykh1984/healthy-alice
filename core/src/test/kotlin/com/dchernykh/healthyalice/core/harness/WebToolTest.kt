@@ -2,6 +2,7 @@ package com.dchernykh.healthyalice.core.harness
 
 import com.dchernykh.healthyalice.core.music.Track
 import com.dchernykh.healthyalice.core.music.WrittenMusic
+import com.dchernykh.healthyalice.core.net.Http
 import com.dchernykh.healthyalice.core.net.HttpAnswer
 import com.dchernykh.healthyalice.core.net.HttpRequest
 import kotlinx.serialization.json.JsonObject
@@ -9,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -151,6 +153,21 @@ class WebToolTest {
         assertContains(play("<html lang=\"en\">Sign in</html>"), "not JSON")
 
         assertEquals(before, music.tracks)
+    }
+
+    @Test
+    fun whatIsFoundAfterTheOwnerSaidStopIsNotPlayed() {
+        val found = HttpAnswer(200, """{"response":{"found":[{"id":7,"artist":"The Foxes","title":"Snow"}]}}""")
+        val service =
+            Http {
+                Thread.currentThread().interrupt()
+                found
+            }
+
+        assertFailsWith<InterruptedException> {
+            WebTool(songs, service, music) { "s" }.run(JsonObject(mapOf("wish" to JsonPrimitive("fox"))))
+        }
+        assertTrue(music.tracks.isEmpty())
     }
 
     @Test

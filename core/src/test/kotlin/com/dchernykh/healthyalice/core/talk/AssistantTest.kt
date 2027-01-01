@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -164,6 +165,26 @@ class AssistantTest {
 
         assertFailsWith<InterruptedException> { assistant(service).answer("remember x") }
         assertTrue(memory.memory.facts.isEmpty())
+    }
+
+    /** Cut off in the middle, as a request to a service is when the owner says "stop". */
+    private class CutOff : Tool {
+        override val name = "cut_off"
+        override val description = "Is interrupted"
+        override val parameters = parameters()
+
+        override fun run(arguments: JsonObject): String {
+            Thread.currentThread().interrupt()
+            throw InterruptedIOException("thread interrupted")
+        }
+    }
+
+    @Test
+    fun stopSaidWhileAToolIsAtWorkEndsTheAnswer() {
+        val service = ScriptedService(calls("cut_off" to "{}"), says("ok"))
+
+        assertFailsWith<InterruptedException> { assistant(service, CutOff()).answer("play a song") }
+        assertEquals(1, service.requests.size, "the model is not asked what to do next")
     }
 
     @Test
