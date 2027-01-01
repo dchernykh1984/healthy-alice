@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import com.dchernykh.healthyalice.core.memory.Memory
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.Notices
+import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -67,6 +68,6 @@ class ReminderReceiver : BroadcastReceiver() {
         app.reminders.ring()
         val isNewStart =
             intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        if (isNewStart && app.settings.choices.value.hearsRoom) Notices.askForTap(app)
+        if (isNewStart && app.settings.choices.value.hearsRoom && !PhoneAssistant.isChosen(app)) Notices.askForTap(app)
     }
 }

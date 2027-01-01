@@ -32,11 +32,13 @@
     <string name="todo_model_key">The language model needs your key.</string>
     <string name="todo_voice">This phone has no voice for the assistant\u2019s language.</string>
     <string name="todo_notifications">Reminders need notifications.</string>
+    <string name="todo_assistant">Chosen as the phone\u2019s assistant, it listens again by itself after a restart and an update.</string>
     <string name="todo_battery">Without an exception from battery saving Android may put it to sleep.</string>
     <string name="todo_updates">It installs its new versions by itself once you allow it to install apps.</string>
     <string name="type_key">Type the key</string>
     <string name="install_voice">Install a voice</string>
     <string name="allow">Allow</string>
+    <string name="choose">Choose</string>
     <string name="microphone_refused">Without the microphone it can only read what you type. Allow it in the phone\u2019s settings of this app.</string>
 
     <!-- The memory tab -->

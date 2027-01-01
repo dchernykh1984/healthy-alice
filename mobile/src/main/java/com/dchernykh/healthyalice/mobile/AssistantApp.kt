@@ -99,8 +99,8 @@ class AssistantApp : Application() {
         scope.launch {
             combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
                 .distinctUntilChanged()
-                // What was so before is for the screen to go on with: an app that Android woke up for an alarm is not
-                // allowed to listen.
+                // What was so before is for the screen and for [PhoneAssistant] to go on with: an app that Android
+                // woke up for an alarm is not allowed to listen.
                 .drop(1)
                 .collect { keepRunning() }
         }
