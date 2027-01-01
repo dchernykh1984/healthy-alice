@@ -16,6 +16,7 @@ import com.dchernykh.healthyalice.core.net.PlatformHttp
 import com.dchernykh.healthyalice.core.speech.SpeechModelFolder
 import com.dchernykh.healthyalice.core.talk.Assistant
 import com.dchernykh.healthyalice.core.talk.Attention
+import com.dchernykh.healthyalice.core.talk.Reply
 import com.dchernykh.healthyalice.core.talk.Session
 import com.dchernykh.healthyalice.core.tools.Forget
 import com.dchernykh.healthyalice.core.tools.Remember
@@ -125,12 +126,12 @@ class AssistantApp : Application() {
      * The network cannot be interrupted, so a question the owner took back is left to end by itself: its answer
      * comes to nobody, and [Assistant] does nothing more for it.
      */
-    private suspend fun answer(command: String): String {
+    private suspend fun answer(command: String): Reply {
         val thinking = scope.async(Dispatchers.IO) { runInterruptible { assistant.answer(command) } }
         return try {
-            thinking.await()
+            Reply(thinking.await())
         } catch (e: ModelException) {
-            spoken(e.trouble.explanation)
+            Reply(spoken(e.trouble.explanation), trouble = e.details)
         } finally {
             thinking.cancel()
         }

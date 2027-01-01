@@ -3,6 +3,7 @@ package com.dchernykh.healthyalice.core.talk
 import com.dchernykh.healthyalice.core.music.Track
 import com.dchernykh.healthyalice.core.music.WrittenMusic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -26,7 +27,7 @@ class SessionTest {
     private val asked = mutableListOf<String>()
     private val said = mutableListOf<String>()
     private var signals = 0
-    private var reply = "It is ten."
+    private var reply = Reply("It is ten.")
 
     private fun TestScope.session() =
         Session(
@@ -94,7 +95,7 @@ class SessionTest {
     fun theAssistantDoesNotObeyItsOwnVoice() =
         runTest {
             val session = session()
-            reply = "My name is Alice, play with me"
+            reply = Reply("My name is Alice, play with me")
             session.hear("Alice who are you", this)
             runCurrent()
             advanceTimeBy(3_000)
@@ -150,20 +151,43 @@ class SessionTest {
     fun aQuestionIsAnsweredWithoutTheName() =
         runTest {
             val session = session()
-            reply = "For what time?"
+            reply = Reply("For what time?")
             session.hear("Alice wake me", this)
             runCurrent()
             advanceTimeBy(5_400)
             assertEquals(Phase.WAITING, session.phase)
             assertTrue(music.isHeld)
 
-            reply = "I will."
+            reply = Reply("I will.")
             session.hear("at seven", this)
             advanceUntilIdle()
 
             assertEquals(listOf("wake me", "at seven"), asked)
             assertEquals(listOf("For what time?", "I will."), said)
         }
+
+    /** What is asked when somebody in the room speaks without the name right after something was [said]. */
+    private fun overheardAfter(said: (Session) -> Job): List<String> {
+        asked.clear()
+        runTest {
+            val session = session()
+            said(session).join()
+            session.hear("mum called about the money", this)
+            advanceUntilIdle()
+        }
+        return asked - "wake me"
+    }
+
+    @Test
+    fun onlyAQuestionOfTheModelToTheRoomIsAnsweredWithoutTheName() {
+        reply = Reply("For what time?")
+        assertEquals(listOf("mum called about the money"), overheardAfter { it.ask("wake me") })
+        assertEquals(emptyList(), overheardAfter { it.ask("wake me", speaker = {}) }, "asked on the watch")
+        assertEquals(emptyList(), overheardAfter { it.announce("Did you call Lucy?") }, "a reminder")
+
+        reply = Reply("I cannot reach it. Is there internet?", trouble = "no such host")
+        assertEquals(emptyList(), overheardAfter { it.ask("wake me") }, "an error")
+    }
 
     @Test
     fun stopSilencesTheAnswerAndTheMusicBeforeThePhraseEnds() =
