@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- How the watch knows that this phone has the assistant; the name is WatchLink.PHONE. -->
+    <string-array
+        name="android_wear_capabilities"
+        translatable="false"
+        tools:ignore="UnusedResources">
+        <item>assistant_phone</item>
+    </string-array>
+</resources>

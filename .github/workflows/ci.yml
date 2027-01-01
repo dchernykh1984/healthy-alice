@@ -68,3 +68,9 @@ jobs:
         uses: gradle/actions/wrapper-validation@v6
       - name: Lint, static analysis, unit tests, coverage, and build
         run: ./gradlew ktlintCheck detekt lintDebug :core:test testDebugUnitTest koverVerify assembleDebug assembleRelease
+      # Only Google Play services read this name: nothing else fails when the release build throws it away.
+      - name: Check that a watch can find the phone app
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          "$aapt2" dump resources mobile/build/outputs/apk/release/mobile-release-unsigned.apk > resources.txt
+          grep -q "array/android_wear_capabilities" resources.txt

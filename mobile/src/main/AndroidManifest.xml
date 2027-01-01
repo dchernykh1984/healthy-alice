@@ -57,6 +57,19 @@
             android:exported="false"
             android:foregroundServiceType="microphone|mediaPlayback" />
 
+        <!-- Only Google Play services, which carry what the watch sends, can reach it. -->
+        <service
+            android:name=".watch.WatchListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:path="/talk"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".remind.ReminderReceiver"
             android:exported="false">

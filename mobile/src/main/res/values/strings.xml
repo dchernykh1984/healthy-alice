@@ -78,4 +78,6 @@
     <string name="model_no_connection">I cannot reach the language model. Is there internet?</string>
     <string name="model_unexpected_answer">I did not understand the language model\u2019s answer. Try once more.</string>
     <string name="nothing_plays">I could not play any of it.</string>
+    <string name="watch_not_allowed">The watch\u2019s microphone is switched off in the phone\u2019s settings.</string>
+    <string name="nothing_heard">I heard nothing.</string>
 </resources>
