@@ -1,0 +1,96 @@
+package com.dchernykh.healthyalice.core.model
+
+import com.dchernykh.healthyalice.core.harness.LanguageModel
+import com.dchernykh.healthyalice.core.model.ScriptedService.Companion.calls
+import com.dchernykh.healthyalice.core.model.ScriptedService.Companion.says
+import com.dchernykh.healthyalice.core.net.HttpAnswer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.net.UnknownHostException
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+class ChatModelTest {
+    private val settings =
+        LanguageModel(
+            baseUrl = "https://example.com/v1/",
+            name = "some-model",
+            extra = JsonObject(mapOf("reasoning_effort" to JsonPrimitive("none"))),
+        )
+
+    private fun trouble(
+        answer: HttpAnswer,
+        settings: LanguageModel = this.settings,
+        key: String? = "k-secret",
+    ) = assertFailsWith<ModelException> {
+        ChatModel(settings, ScriptedService(answer)) { key }.answer(listOf(Messages.user("hi")), emptyList())
+    }
+
+    @Test
+    fun aQuestionGoesWhereTheHarnessSaysWithTheKeyFromThePhone() {
+        val service = ScriptedService(says("Hello"))
+
+        val answer = ChatModel(settings, service) { "k-secret" }.answer(listOf(Messages.user("hi")), emptyList())
+
+        assertEquals("Hello", answer.text)
+        assertEquals("https://example.com/v1/chat/completions", service.requests.single().url)
+        assertEquals("Bearer k-secret", service.requests.single().headers["Authorization"])
+        assertEquals(JsonPrimitive("some-model"), service.sent(0)["model"])
+        assertEquals(JsonPrimitive("none"), service.sent(0)["reasoning_effort"], "what the service wants besides")
+        assertNull(service.sent(0)["tools"], "some services refuse an empty list of tools")
+    }
+
+    @Test
+    fun whatTheModelWantsDoneIsReadWithItsArguments() {
+        val service =
+            ScriptedService(
+                calls(
+                    "remember" to """{"text":"Lucy is a friend"}""",
+                    "stop" to "",
+                    "play" to "{oops",
+                ),
+            )
+
+        val calls = ChatModel(settings, service) { "k" }.answer(emptyList(), emptyList()).calls
+
+        assertEquals(listOf("remember", "stop", "play"), calls.map { it.name })
+        assertEquals(JsonPrimitive("Lucy is a friend"), calls[0].arguments?.get("text"))
+        assertEquals(JsonObject(emptyMap()), calls[1].arguments, "no arguments at all is a whole request")
+        assertNull(calls[2].arguments, "and broken ones are told apart from none")
+    }
+
+    @Test
+    fun eachTroubleIsToldApartForTheOwnerCanDoSomethingAboutEach() {
+        val fine = says("Hello")
+        assertEquals(ModelTrouble.NOT_CHOSEN, trouble(fine, LanguageModel()).trouble)
+        assertEquals(ModelTrouble.NO_KEY, trouble(fine, key = null).trouble)
+        assertEquals(ModelTrouble.KEY_REFUSED, trouble(HttpAnswer(401, "bad key")).trouble)
+        assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(429, "slow down")).trouble)
+        assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(402, "top up")).trouble)
+        val callOfNothing = """{"choices":[{"message":{"tool_calls":[{"id":"1"}]}}]}"""
+        for (odd in listOf("<html>", "{}", """{"choices":[]}""", """{"choices":"none"}""", "[]", callOfNothing)) {
+            assertEquals(ModelTrouble.UNEXPECTED_ANSWER, trouble(HttpAnswer(200, odd)).trouble, odd)
+        }
+        assertContains(trouble(HttpAnswer(400, "no such model")).details, "no such model")
+    }
+
+    @Test
+    fun noConnectionIsNotAWrongKey() {
+        val offline = ChatModel(settings, { throw UnknownHostException("example.com") }) { "k" }
+
+        val trouble = assertFailsWith<ModelException> { offline.answer(emptyList(), emptyList()) }
+
+        assertEquals(ModelTrouble.NO_CONNECTION, trouble.trouble)
+    }
+
+    @Test
+    fun theKeyIsInNoErrorAnyoneCouldReadOverAShoulder() {
+        val trouble = trouble(HttpAnswer(401, "bad key"))
+
+        assertFalse("k-secret" in trouble.message.orEmpty() + trouble.details)
+    }
+}
