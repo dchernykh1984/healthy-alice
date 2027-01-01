@@ -1,5 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Healthy Alice</string>
+
+    <string name="tab_assistant">Assistant</string>
+    <string name="tab_memory">Memory</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- What it is doing -->
+    <string name="hearing_off">Not listening</string>
+    <string name="hearing_preparing">Downloading speech recognition, %1$d%%</string>
+    <string name="hearing_failed">Speech recognition did not download. Trying again in a minute</string>
+    <string name="hearing_on">Listening: %1$s</string>
+    <string name="hearing_deaf">No microphone gives sound. If this stays, turn listening off and on</string>
+    <string name="microphone_phone">phone</string>
+    <string name="microphone_speaker">Bluetooth speaker</string>
+    <string name="microphone_watch">watch</string>
+    <string name="phase_idle">Say \u201c%1$s\u201d and what you want</string>
+    <string name="phase_waiting">Go on\u2026</string>
+    <string name="phase_thinking">Thinking\u2026</string>
+    <string name="phase_speaking">Speaking\u2026</string>
+
+    <!-- The assistant tab -->
+    <string name="start_listening">Listen</string>
+    <string name="stop_listening">Stop listening</string>
+    <string name="quiet">Quiet</string>
+    <string name="next">Next</string>
+    <string name="type_here">Or type it here</string>
+    <string name="send">Send</string>
+    <string name="to_do">Before it works</string>
+    <string name="todo_model">The harness names no language model yet. Fill in \u201cmodel\u201d in harness/harness.json.</string>
+    <string name="todo_model_key">The language model needs your key.</string>
+    <string name="todo_voice">This phone has no voice for the assistant\u2019s language.</string>
+    <string name="todo_notifications">Reminders need notifications.</string>
+    <string name="todo_battery">Without an exception from battery saving Android may put it to sleep.</string>
+    <string name="type_key">Type the key</string>
+    <string name="install_voice">Install a voice</string>
+    <string name="allow">Allow</string>
+    <string name="microphone_refused">Without the microphone it can only read what you type. Allow it in the phone\u2019s settings of this app.</string>
+
+    <!-- The memory tab -->
+    <string name="facts">Keeps in mind</string>
+    <string name="reminders">Reminds</string>
+    <string name="nothing_kept">Nothing yet. Say \u201cremember that\u2026\u201d or \u201cremind me\u2026\u201d</string>
+    <string name="delete">Delete</string>
+    <string name="repeat_daily">every day</string>
+    <string name="repeat_weekly">every week</string>
+    <string name="repeat_monthly">every month</string>
+    <string name="repeat_yearly">every year</string>
+
+    <!-- The settings tab -->
+    <string name="microphones">Microphones it listens to</string>
+    <string name="microphone_phone_about">The phone itself</string>
+    <string name="microphone_speaker_about">A Bluetooth speaker or headset. Over Bluetooth a microphone spoils music, so this one rests while music plays: keep the phone\u2019s on to be heard then.</string>
+    <string name="microphone_watch_about">The watch, when it is tapped</string>
+    <string name="watch_speaks">Questions asked on the watch are answered by the watch</string>
+    <string name="keys">Keys</string>
+    <string name="keys_about">They stay on this phone, encrypted, and are never shown again.</string>
+    <string name="key_model">Language model</string>
+    <string name="key_is_kept">Kept. Type another to replace it</string>
+    <string name="key_is_missing">Not typed yet</string>
+    <string name="save">Save</string>
+    <string name="forget">Forget</string>
     <string name="version">Version %1$s</string>
+
+    <!-- Notifications -->
+    <string name="channel_listening">Listening and playing</string>
+    <string name="channel_tap">Needs a tap</string>
+    <string name="channel_reminder">Reminders</string>
+    <string name="tap_to_listen">Tap to make me listen again</string>
+    <string name="tap_to_listen_why">Android lets an app begin to listen only while you look at it</string>
+
+    <!-- Said aloud, in the language of the assistant -->
+    <string name="model_not_chosen">I have no language model yet. Name one in the harness.</string>
+    <string name="model_no_key">I have no key to the language model. Type it into the app\u2019s settings.</string>
+    <string name="model_key_refused">The language model does not accept the key. Check it in the app\u2019s settings.</string>
+    <string name="model_limit_reached">The language model is out of its limit or money. Try later or look into your account.</string>
+    <string name="model_no_connection">I cannot reach the language model. Is there internet?</string>
+    <string name="model_unexpected_answer">I did not understand the language model\u2019s answer. Try once more.</string>
+    <string name="nothing_plays">I could not play any of it.</string>
 </resources>

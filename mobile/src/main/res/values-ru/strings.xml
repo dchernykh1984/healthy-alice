@@ -1,4 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tab_assistant">Помощник</string>
+    <string name="tab_memory">Память</string>
+    <string name="tab_settings">Настройки</string>
+
+    <!-- What it is doing -->
+    <string name="hearing_off">Не слушаю</string>
+    <string name="hearing_preparing">Скачиваю распознавание речи, %1$d%%</string>
+    <string name="hearing_failed">Распознавание речи не скачалось. Через минуту попробую ещё раз</string>
+    <string name="hearing_on">Слушаю: %1$s</string>
+    <string name="hearing_deaf">Ни один микрофон не даёт звука. Если так и останется, выключите и включите прослушивание</string>
+    <string name="microphone_phone">телефон</string>
+    <string name="microphone_speaker">колонка</string>
+    <string name="microphone_watch">часы</string>
+    <string name="phase_idle">Скажите «%1$s» и что нужно</string>
+    <string name="phase_waiting">Говорите…</string>
+    <string name="phase_thinking">Думаю…</string>
+    <string name="phase_speaking">Отвечаю…</string>
+
+    <!-- The assistant tab -->
+    <string name="start_listening">Слушать</string>
+    <string name="stop_listening">Не слушать</string>
+    <string name="quiet">Тихо</string>
+    <string name="next">Дальше</string>
+    <string name="type_here">Или напишите здесь</string>
+    <string name="send">Отправить</string>
+    <string name="to_do">Чтобы заработало</string>
+    <string name="todo_model">В harness не названа языковая модель. Заполните «model» в harness/harness.json.</string>
+    <string name="todo_model_key">Языковой модели нужен ваш ключ.</string>
+    <string name="todo_voice">На телефоне нет голоса для языка помощника.</string>
+    <string name="todo_notifications">Для напоминаний нужны уведомления.</string>
+    <string name="todo_battery">Без исключения из экономии заряда Android может его усыпить.</string>
+    <string name="type_key">Ввести ключ</string>
+    <string name="install_voice">Установить голос</string>
+    <string name="allow">Разрешить</string>
+    <string name="microphone_refused">Без микрофона он прочтёт только то, что вы напишете. Разрешите микрофон в настройках приложения на телефоне.</string>
+
+    <!-- The memory tab -->
+    <string name="facts">Помнит</string>
+    <string name="reminders">Напомнит</string>
+    <string name="nothing_kept">Пока ничего. Скажите «запомни, что…» или «напомни мне…»</string>
+    <string name="delete">Удалить</string>
+    <string name="repeat_daily">каждый день</string>
+    <string name="repeat_weekly">каждую неделю</string>
+    <string name="repeat_monthly">каждый месяц</string>
+    <string name="repeat_yearly">каждый год</string>
+
+    <!-- The settings tab -->
+    <string name="microphones">Какие микрофоны слушать</string>
+    <string name="microphone_phone_about">Сам телефон</string>
+    <string name="microphone_speaker_about">Колонка или гарнитура по Bluetooth. По Bluetooth микрофон портит музыку, поэтому, пока она играет, он отдыхает: чтобы вас слышали и тогда, оставьте включённым микрофон телефона.</string>
+    <string name="microphone_watch_about">Часы, когда их коснулись</string>
+    <string name="watch_speaks">На вопросы с часов отвечают часы</string>
+    <string name="keys">Ключи</string>
+    <string name="keys_about">Хранятся только на этом телефоне, в зашифрованном виде, и больше не показываются.</string>
+    <string name="key_model">Языковая модель</string>
+    <string name="key_is_kept">Сохранён. Чтобы заменить, введите другой</string>
+    <string name="key_is_missing">Ещё не введён</string>
+    <string name="save">Сохранить</string>
+    <string name="forget">Забыть</string>
     <string name="version">Версия %1$s</string>
+
+    <!-- Notifications -->
+    <string name="channel_listening">Прослушивание и музыка</string>
+    <string name="channel_tap">Нужно нажать</string>
+    <string name="channel_reminder">Напоминания</string>
+    <string name="tap_to_listen">Нажмите, чтобы я снова слушал</string>
+    <string name="tap_to_listen_why">Android разрешает начать слушать, только пока вы смотрите на приложение</string>
+
+    <!-- Said aloud, in the language of the assistant -->
+    <string name="model_not_chosen">У меня ещё нет языковой модели. Её нужно назвать в настройках репозитория.</string>
+    <string name="model_no_key">У меня нет ключа к языковой модели. Введите его в настройках приложения.</string>
+    <string name="model_key_refused">Языковая модель не принимает ключ. Проверьте его в настройках приложения.</string>
+    <string name="model_limit_reached">У языковой модели кончился лимит или деньги. Попробуйте позже или загляните в свой аккаунт.</string>
+    <string name="model_no_connection">Не могу связаться с языковой моделью. Интернет есть?</string>
+    <string name="model_unexpected_answer">Не поняла ответ языковой модели. Попробуйте ещё раз.</string>
+    <string name="nothing_plays">Ничего из этого включить не получилось.</string>
 </resources>

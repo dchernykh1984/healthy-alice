@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The memory moves to a new phone with its owner, and into the cloud only encrypted. The keys never do. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="memory.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="memory.json" />
+    </device-transfer>
+</data-extraction-rules>
