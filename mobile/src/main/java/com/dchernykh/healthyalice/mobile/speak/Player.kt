@@ -28,6 +28,7 @@ class Player(
 
     /** What is on, paused or not. */
     val playing: StateFlow<Track?> = mutablePlaying.asStateFlow()
+    override val isOn get() = playing.value != null
 
     private var tracks: List<Track> = emptyList()
     private var continues = false

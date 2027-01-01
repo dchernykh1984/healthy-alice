@@ -8,6 +8,9 @@ data class Track(
 
 /** What plays songs, radio and stories, one thing at a time. No call here waits for the sound. */
 interface Music {
+    /** Whether there is anything to go on with or to stop: what is on pause counts too. */
+    val isOn: Boolean
+
     /** Replaces what was playing. With [continues], the next recording begins by itself when one ends. */
     fun play(
         tracks: List<Track>,

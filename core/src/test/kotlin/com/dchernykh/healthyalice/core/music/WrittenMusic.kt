@@ -6,6 +6,7 @@ class WrittenMusic : Music {
     var continues: Boolean? = null
     var isHeld = false
     val asked = mutableListOf<String>()
+    override val isOn get() = tracks.isNotEmpty()
 
     override fun play(
         tracks: List<Track>,
