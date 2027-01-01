@@ -87,6 +87,17 @@ fun InputStream.readFrame(): Frame? {
     }
 }
 
+/** What has come so far, but never half a sample. Returns how many bytes, or -1 at the end, as [read] does. */
+fun InputStream.readSamples(into: ByteArray): Int {
+    var count = read(into)
+    while (count > 0 && count % Short.SIZE_BYTES != 0) {
+        val more = read(into, count, 1)
+        if (more < 0) return if (count > 1) count - 1 else -1
+        count += more
+    }
+    return count
+}
+
 private const val HEARD = 1
 private const val ANSWER = 2
 private const val FAILED = 3

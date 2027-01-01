@@ -3,6 +3,7 @@ package com.dchernykh.healthyalice.core.watch
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
+import java.io.InputStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -32,6 +33,52 @@ class WatchLinkTest {
         assertContentEquals(sound, heard.samples)
         assertEquals(Frame.Failed(""), input.readFrame())
         assertNull(input.readFrame(), "the end of the channel is the end of the answer")
+    }
+
+    /** A link that hands bytes over in pieces of these lengths. */
+    private class Pieces(
+        private val bytes: ByteArray,
+        vararg lengths: Int,
+    ) : InputStream() {
+        private val lengths = ArrayDeque(lengths.toList())
+        private var at = 0
+
+        override fun read(): Int = throw UnsupportedOperationException()
+
+        override fun read(
+            into: ByteArray,
+            offset: Int,
+            length: Int,
+        ): Int {
+            if (at == bytes.size) return -1
+            val count = minOf(lengths.removeFirstOrNull() ?: length, length, bytes.size - at)
+            bytes.copyInto(into, offset, at, at + count)
+            at += count
+            return count
+        }
+    }
+
+    @Test
+    fun aSampleTheLinkCutInTwoIsPutTogether() {
+        fun heard(
+            sound: ByteArray,
+            vararg lengths: Int,
+        ): ByteArray {
+            val link = Pieces(sound, *lengths)
+            val heard = ByteArrayOutputStream()
+            val samples = ByteArray(4)
+            while (true) {
+                val count = link.readSamples(samples)
+                if (count < 0) return heard.toByteArray()
+                assertEquals(0, count % 2, "half a sample turns all that follows into noise")
+                heard.write(samples, 0, count)
+            }
+        }
+
+        val sound = ByteArray(10) { it.toByte() }
+        assertContentEquals(sound, heard(sound, 3, 1, 1, 1, 4))
+        assertContentEquals(sound, heard(sound, 4, 1, 2, 1))
+        assertContentEquals(sound.copyOf(8), heard(sound.copyOf(9), 4, 3), "the watch went away in the middle of one")
     }
 
     @Test

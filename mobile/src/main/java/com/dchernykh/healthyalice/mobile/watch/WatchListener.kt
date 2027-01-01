@@ -4,6 +4,7 @@ import com.dchernykh.healthyalice.core.talk.Heard
 import com.dchernykh.healthyalice.core.talk.Speaker
 import com.dchernykh.healthyalice.core.watch.Frame
 import com.dchernykh.healthyalice.core.watch.WatchLink
+import com.dchernykh.healthyalice.core.watch.readSamples
 import com.dchernykh.healthyalice.core.watch.write
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
@@ -68,7 +69,7 @@ class WatchListener : WearableListenerService() {
             val samples = ByteArray(WatchLink.SAMPLE_RATE / 5)
             var phrase = ""
             while (phrase.isEmpty()) {
-                val count = sound.read(samples)
+                val count = sound.readSamples(samples)
                 if (count < 0) return Words.of(recogniser.finalResult)
                 if (recogniser.acceptWaveForm(samples, count)) phrase = Words.of(recogniser.result)
             }
