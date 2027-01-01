@@ -2,12 +2,143 @@ package com.dchernykh.healthyalice.mobile
 
 import android.app.Application
 import android.content.res.AssetManager
+import android.content.res.Configuration
 import com.dchernykh.healthyalice.core.harness.Harness
 import com.dchernykh.healthyalice.core.harness.HarnessFiles
+import com.dchernykh.healthyalice.core.harness.WebTool
+import com.dchernykh.healthyalice.core.memory.Memory
+import com.dchernykh.healthyalice.core.memory.MemoryFile
+import com.dchernykh.healthyalice.core.model.ChatModel
+import com.dchernykh.healthyalice.core.model.ModelException
+import com.dchernykh.healthyalice.core.model.ModelTrouble
+import com.dchernykh.healthyalice.core.music.ControlMusic
+import com.dchernykh.healthyalice.core.net.PlatformHttp
+import com.dchernykh.healthyalice.core.speech.SpeechModelFolder
+import com.dchernykh.healthyalice.core.talk.Assistant
+import com.dchernykh.healthyalice.core.talk.Attention
+import com.dchernykh.healthyalice.core.talk.Session
+import com.dchernykh.healthyalice.core.tools.Forget
+import com.dchernykh.healthyalice.core.tools.Remember
+import com.dchernykh.healthyalice.core.tools.Remind
+import com.dchernykh.healthyalice.core.tools.Tool
+import com.dchernykh.healthyalice.mobile.hear.Ears
+import com.dchernykh.healthyalice.mobile.hear.ListeningService
+import com.dchernykh.healthyalice.mobile.secrets.SecretStore
+import com.dchernykh.healthyalice.mobile.settings.PhoneSettings
+import com.dchernykh.healthyalice.mobile.speak.PhoneVoice
+import com.dchernykh.healthyalice.mobile.speak.Player
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
+/** Holds the parts of the assistant together. Each is made when it is first needed, and there is one of each. */
 class AssistantApp : Application() {
     val harness: Harness by lazy { Harness.load(AssetFiles(assets)) }
+
+    /** Who speaks when is decided on the main thread, one thing after another; the work itself is not done there. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    val settings by lazy { PhoneSettings(this) }
+    val secrets by lazy { SecretStore(this) }
+    val http = PlatformHttp()
+    val speechModel by lazy { SpeechModelFolder(File(noBackupFilesDir, "speech"), harness.settings.speech, http) }
+
+    val memory by lazy {
+        MemoryFile(File(filesDir, "memory.json")) { mutableKept.value = it }
+            .also { mutableKept.value = it.memory }
+    }
+    private val mutableKept = MutableStateFlow(Memory())
+
+    /** What is kept, for the screen. */
+    val kept: StateFlow<Memory> = mutableKept.asStateFlow()
+
+    val ears by lazy { Ears(this) }
+    val voice by lazy { PhoneVoice(this, language) }
+    val player: Player by lazy { Player(this) { session.announce(spoken(R.string.nothing_plays)) } }
+
+    private val language by lazy { Locale.forLanguageTag(harness.settings.language) }
+
+    val attention get() = Attention(harness.settings.alsoHeardAs + harness.settings.name, harness.settings.stopWords)
+
+    private val assistant by lazy {
+        val tools: List<Tool> =
+            listOf(Remember(memory), Forget(memory), Remind(memory, PhoneClock), ControlMusic(player)) +
+                harness.tools.map { WebTool(it, http, player, secrets::read) }
+        val model = ChatModel(harness.settings.model, http) { secrets.read(SecretStore.MODEL) }
+        Assistant(harness.instructions, model, tools, memory::memory, PhoneClock)
+    }
+
+    val session: Session by lazy { Session(scope, attention, ::answer, voice, player, PhoneClock) }
+
+    override fun onCreate() {
+        super.onCreate()
+        Notices.createChannels(this)
+        memory
+        scope.launch {
+            combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
+                .distinctUntilChanged()
+                // What was so before is for the screen to go on with: an app that Android woke up for an alarm is not
+                // allowed to listen.
+                .drop(1)
+                .collect { keepRunning() }
+        }
+    }
+
+    /** Runs the service that listens and plays for as long as there is something to hear or to play. */
+    fun keepRunning() {
+        if (settings.choices.value.hearsRoom || player.playing.value != null) {
+            ListeningService.start(this)
+        } else {
+            ListeningService.stop(this)
+        }
+    }
+
+    /** A text the assistant says by itself, in the language of the assistant and not of the phone. */
+    fun spoken(text: Int): String {
+        val configuration = Configuration(resources.configuration).apply { setLocale(language) }
+        return createConfigurationContext(configuration).getString(text)
+    }
+
+    /**
+     * The network cannot be interrupted, so a question the owner took back is left to end by itself: its answer
+     * comes to nobody, and [Assistant] does nothing more for it.
+     */
+    private suspend fun answer(command: String): String {
+        val thinking = scope.async(Dispatchers.IO) { runInterruptible { assistant.answer(command) } }
+        return try {
+            thinking.await()
+        } catch (e: ModelException) {
+            spoken(e.trouble.explanation)
+        } finally {
+            thinking.cancel()
+        }
+    }
 }
+
+private val ModelTrouble.explanation
+    get() =
+        when (this) {
+            ModelTrouble.NOT_CHOSEN -> R.string.model_not_chosen
+            ModelTrouble.NO_KEY -> R.string.model_no_key
+            ModelTrouble.KEY_REFUSED -> R.string.model_key_refused
+            ModelTrouble.LIMIT_REACHED -> R.string.model_limit_reached
+            ModelTrouble.NO_CONNECTION -> R.string.model_no_connection
+            ModelTrouble.UNEXPECTED_ANSWER -> R.string.model_unexpected_answer
+        }
 
 /** The harness as it was packed into the app. */
 private class AssetFiles(
@@ -16,4 +147,13 @@ private class AssetFiles(
     override fun read(path: String) = assets.open(path).bufferedReader().use { it.readText() }
 
     override fun list(folder: String) = assets.list(folder).orEmpty().toList()
+}
+
+/** The platform's own clock keeps the time zone it was made in; an owner who flies somewhere takes this one along. */
+private object PhoneClock : Clock() {
+    override fun getZone(): ZoneId = ZoneId.systemDefault()
+
+    override fun withZone(zone: ZoneId): Clock = system(zone)
+
+    override fun instant(): Instant = Instant.now()
 }
