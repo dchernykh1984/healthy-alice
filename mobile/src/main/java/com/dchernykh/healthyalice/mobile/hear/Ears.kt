@@ -6,7 +6,6 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import com.dchernykh.healthyalice.core.talk.Phase
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.settings.Microphone
 import kotlinx.coroutines.Dispatchers
@@ -64,10 +63,6 @@ class Ears(
     private val loading = Mutex()
     private var loaded: Model? = null
 
-    /** Grows when the assistant has spoken: what the microphones made of its voice is thrown away. */
-    @Volatile
-    private var spoken = 0
-
     /** The neural network, downloaded the first time it is needed. Throws [IOException] when it cannot be had. */
     suspend fun model(): Model =
         loading.withLock {
@@ -86,7 +81,6 @@ class Ears(
     suspend fun listen() {
         try {
             coroutineScope {
-                launch { noticeOwnVoice() }
                 val model = patientModel()
                 mutableHearing.value = Hearing.On(emptySet())
                 app.settings.choices
@@ -109,14 +103,6 @@ class Ears(
                 mutableHearing.value = Hearing.Failed
                 delay(MODEL_RETRY_MS)
             }
-        }
-    }
-
-    private suspend fun noticeOwnVoice() {
-        var before = Phase.IDLE
-        app.session.talk.map { it.phase }.distinctUntilChanged().collect { phase ->
-            if (before == Phase.SPEAKING) spoken++
-            before = phase
         }
     }
 
@@ -155,14 +141,14 @@ class Ears(
     ) {
         val samples = ShortArray(SAMPLE_RATE / 10)
         val phrase = Phrase()
-        var spokenBefore = spoken
+        var take = app.session.take
         while (currentCoroutineContext().isActive) {
             val count = record.read(samples, 0, samples.size)
             val isNeeded = microphone != Microphone.SPEAKER || app.player.playing.value == null
             if (count <= 0 || !isNeeded) break
             gives(microphone, sound = record.activeRecordingConfiguration?.isClientSilenced == false)
-            if (spokenBefore != spoken) {
-                spokenBefore = spoken
+            if (take != app.session.take) {
+                take = app.session.take
                 recogniser.reset()
                 phrase.forget()
             }

@@ -18,6 +18,7 @@ import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** The model takes two seconds to think, and every answer three to say. */
@@ -232,6 +233,119 @@ class SessionTest {
 
             assertEquals(listOf("It is ten.", "Lucy's birthday"), said)
             assertEquals(Phase.IDLE, session.phase)
+        }
+
+    /** What may be going on when something happens. Half a second later it happens. */
+    private val goingOn: Map<String, TestScope.(Session) -> Unit> =
+        linkedMapOf(
+            "nothing" to {},
+            "called" to { it.hear("Alice", this) },
+            "half a call" to { it.hearSoFar("la la alice") },
+            "asked back" to {
+                reply = Reply("For what time?")
+                it.hear("Alice wake me", this)
+                runCurrent()
+                advanceTimeBy(5_400)
+            },
+            "thinking" to { it.hear("Alice tell me a tale", this) },
+            "speaking" to {
+                it.hear("Alice tell me a tale", this)
+                runCurrent()
+                advanceTimeBy(2_500)
+            },
+        )
+
+    private val happens: Map<String, TestScope.(Session) -> Unit> =
+        linkedMapOf(
+            "the name and a question" to { it.hear("Alice what time is it", this) },
+            "a question alone" to { it.hear("what time is it", this) },
+            "a question begun before all that" to { it.hear("what time is it", beganMs = 900) },
+            "the name alone" to { it.hear("Alice", this) },
+            "the name, begun before all that" to { it.hear("Alice", beganMs = 900) },
+            "the name and stop" to { it.hear("Alice stop", this) },
+            "the button" to { it.call() },
+            "quiet by hand" to { it.stop() },
+            "a question typed in" to { it.ask("what time is it") },
+            "a reminder" to { it.announce("Lucy's birthday?") },
+        )
+
+    /** What a person gets: an answer to the question, or what the assistant does now. */
+    private fun outcome(
+        before: TestScope.(Session) -> Unit,
+        event: TestScope.(Session) -> Unit,
+    ): String {
+        var outcome = ""
+        asked.clear()
+        reply = Reply("It is ten.")
+        runTest {
+            val session = session()
+            advanceTimeBy(1_000)
+            before(session)
+            runCurrent()
+            advanceTimeBy(500)
+            val was = session.talk.value
+            val signalsBefore = signals
+            event(session)
+            runCurrent()
+            val beeps = if (signals > signalsBefore) " with a beep" else ""
+            outcome =
+                when {
+                    "what time is it" in asked -> "answers"
+                    session.talk.value == was && was.phase > Phase.WAITING -> "goes on"
+                    else -> session.phase.name.lowercase() + beeps
+                }
+            assertEquals(session.phase != Phase.IDLE, music.isHeld, "the music keeps silent while they talk")
+            if (session.phase == Phase.IDLE) {
+                session.hear("pass me the salt", this)
+                runCurrent()
+                assertFalse("pass me the salt" in asked, "with the talk over, nothing is obeyed without the name")
+            }
+            advanceUntilIdle()
+            assertEquals(Phase.IDLE, session.phase, "whatever happens, the talk comes to its end")
+        }
+        return outcome
+    }
+
+    @Test
+    fun whateverIsGoingOnAPersonGetsWhatTheyExpect() {
+        val waits = "waiting with a beep"
+        val expected =
+            linkedMapOf(
+                // nothing, called, half a call, asked back, thinking, speaking
+                "the name and a question" to listOf("answers", "answers", "answers", "answers", "goes on", "goes on"),
+                "a question alone" to listOf("idle", "answers", "idle", "answers", "goes on", "goes on"),
+                "a question begun before all that" to
+                    listOf("idle", "waiting", "idle", "waiting", "goes on", "goes on"),
+                "the name alone" to listOf(waits, waits, waits, waits, "goes on", "goes on"),
+                "the name, begun before all that" to listOf(waits, "waiting", waits, "waiting", "goes on", "goes on"),
+                "the name and stop" to List(6) { "idle" },
+                "the button" to List(6) { waits },
+                "quiet by hand" to List(6) { "idle" },
+                "a question typed in" to List(6) { "answers" },
+                "a reminder" to List(4) { "speaking" } + listOf("goes on", "goes on"),
+            )
+
+        val got = happens.mapValues { (_, event) -> goingOn.values.map { outcome(it, event) } }
+
+        assertEquals(expected.entries.joinToString("\n"), got.entries.joinToString("\n"))
+    }
+
+    @Test
+    fun theMicrophonesBeginAnewAfterItsOwnVoiceAndAtTheButton() =
+        runTest {
+            val session = session()
+            val first = session.take
+            session.hearSoFar("la la alice")
+            session.hear("la la alice what time is it", this)
+            runCurrent()
+            assertEquals(first, session.take, "the name is heard in the middle of a phrase that goes on")
+
+            advanceUntilIdle()
+            val afterItsVoice = session.take
+            assertNotEquals(first, afterItsVoice)
+
+            session.call()
+            assertNotEquals(afterItsVoice, session.take, "music sang up to the button, and the owner speaks from there")
         }
 
     @Test

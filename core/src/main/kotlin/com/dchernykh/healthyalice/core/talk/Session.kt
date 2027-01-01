@@ -9,7 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,7 +64,20 @@ class Session(
     private val mutableTalk = MutableStateFlow(Talk())
     val talk: StateFlow<Talk> = mutableTalk.asStateFlow()
 
+    /**
+     * Grows when the microphones have to begin a phrase anew: what they have made of the sound so far is the
+     * assistant's own voice, or was said and sung before the owner called by hand.
+     */
+    @Volatile
+    var take = 0
+        private set
+
     private val floor = Mutex()
+
+    /** An answer that is being made, or waits for the floor. */
+    private var answering: Job? = null
+
+    /** Whoever has the floor: an answer or a reminder. */
     private var speaking: Job? = null
     private var waiting: Job? = null
 
@@ -107,7 +119,8 @@ class Session(
 
     /** The owner called by hand: a button instead of the name. */
     fun call() {
-        if (isBusy) stop()
+        interrupt()
+        take++
         voice.signal()
         attention.waitForAnswer(clock.millis())
         waitForPhrase()
@@ -118,12 +131,12 @@ class Session(
         command: String,
         speaker: Speaker = voice,
     ): Job {
-        speaking?.cancel()
+        interrupt()
         // Who asked on the watch is answered there, and the room has not heard the question back.
         return takeFloor(speaker, mayAskBack = speaker === voice) {
             enter(Talk(Phase.THINKING, asked = command))
             answer(command)
-        }
+        }.also { answering = it }
     }
 
     /** Says a reminder as soon as the assistant has finished what it is saying. */
@@ -135,9 +148,16 @@ class Session(
 
     /** Be quiet, whatever it is. */
     fun stop() {
-        speaking?.cancel()
+        interrupt()
         music.stop()
-        fallSilent()
+        enter(talk.value.copy(phase = Phase.IDLE))
+    }
+
+    /** Takes the word from whoever has it or is about to. What comes next, the caller says. */
+    private fun interrupt() {
+        answering?.cancel()
+        speaking?.cancel()
+        waiting?.cancel()
     }
 
     private fun takeFloor(
@@ -149,7 +169,6 @@ class Session(
             floor.withLock {
                 speaking = currentCoroutineContext().job
                 waiting?.cancel()
-                var asksBack = false
                 try {
                     val reply = reply()
                     val spoken = Spoken.clean(reply.text)
@@ -157,13 +176,13 @@ class Session(
                     speaker.say(spoken)
                     // The room, and a speaker on Bluetooth even more so, falls silent a little later.
                     delay(ECHO_MS)
-                    asksBack = mayAskBack && reply.trouble == null && spoken.endsWith('?')
+                    if (mayAskBack && reply.trouble == null && spoken.endsWith('?')) {
+                        attention.waitForAnswer(clock.millis())
+                        waitForPhrase()
+                    }
                 } finally {
-                    if (!asksBack) enter(talk.value.copy(phase = Phase.IDLE))
-                }
-                if (asksBack) {
-                    attention.waitForAnswer(clock.millis())
-                    waitForPhrase()
+                    // Otherwise somebody else has said already what comes next.
+                    if (isBusy) enter(talk.value.copy(phase = Phase.IDLE))
                 }
             }
         }
@@ -184,8 +203,11 @@ class Session(
         if (talk.value.phase == Phase.WAITING) enter(talk.value.copy(phase = Phase.IDLE))
     }
 
+    /** The one place where the phase changes, so the name is not needed in [Phase.WAITING] and nowhere else. */
     private fun enter(next: Talk) {
-        mutableTalk.update { next }
+        if (next.phase != Phase.WAITING) attention.stopWaiting()
+        if (talk.value.phase == Phase.SPEAKING && next.phase != Phase.SPEAKING) take++
+        mutableTalk.value = next
         music.hold(next.phase != Phase.IDLE)
     }
 
