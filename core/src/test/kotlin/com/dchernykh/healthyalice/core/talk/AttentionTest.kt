@@ -1,0 +1,83 @@
+package com.dchernykh.healthyalice.core.talk
+
+import com.dchernykh.healthyalice.core.talk.Heard.Called
+import com.dchernykh.healthyalice.core.talk.Heard.Command
+import com.dchernykh.healthyalice.core.talk.Heard.NotForMe
+import com.dchernykh.healthyalice.core.talk.Heard.Stop
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class AttentionTest {
+    private val attention = Attention(names = listOf("Alice", "Hey Ellis"), stopWords = listOf("stop", "be quiet"))
+
+    /** Phrases end when a person pauses, which is never on a round second. */
+    private val now = 1_798_821_613_417L
+
+    @Test
+    fun onlyWhatFollowsTheNameIsACommand() {
+        assertEquals(Command("play something calm"), attention.hear("Alice, play something calm!", now))
+        assertEquals(Command("what time is it"), attention.hear("so I told her hey ellis what time is it", now))
+    }
+
+    @Test
+    fun peopleTalkingAmongThemselvesAreLeftAlone() {
+        assertEquals(NotForMe, attention.hear("we should stop for bread", now))
+        assertEquals(NotForMe, attention.hear("the malice of it", now), "a name inside another word is not a name")
+        assertEquals(NotForMe, attention.hear("ellis was there", now), "half of a name of two words is not a name")
+        assertEquals(NotForMe, attention.hear("", now))
+    }
+
+    @Test
+    fun theNameAloneOpensTheWayForOnePhraseWithoutIt() {
+        assertEquals(Called, attention.hear("Alice", now))
+        assertEquals(Command("play something calm"), attention.hear("play something calm", now + 3_211))
+        assertEquals(NotForMe, attention.hear("and pass me the salt", now + 5_870))
+    }
+
+    @Test
+    fun theWayClosesByItselfWhenNothingIsSaid() {
+        attention.hear("Alice", now)
+
+        assertEquals(NotForMe, attention.hear("pass me the salt", now + 8_001))
+    }
+
+    @Test
+    fun aQuestionOfTheAssistantIsAnsweredWithoutTheName() {
+        attention.waitForAnswer(now)
+
+        assertEquals(Command("the second one"), attention.hear("the second one", now + 2_640))
+    }
+
+    @Test
+    fun silenceWhileWaitingDoesNotUseTheChanceUp() {
+        attention.waitForAnswer(now)
+
+        assertEquals(NotForMe, attention.hear("", now + 900))
+        assertEquals(Command("yes"), attention.hear("yes", now + 2_640))
+    }
+
+    @Test
+    fun aStopWordNeedsTheNameAndNothingElse() {
+        assertEquals(Stop, attention.hear("Alice stop", now))
+        assertEquals(Stop, attention.hear("Alice, be quiet", now))
+        assertEquals(Command("stop at the third song"), attention.hear("Alice stop at the third song", now))
+        assertEquals(NotForMe, attention.hear("stop", now))
+    }
+
+    @Test
+    fun aMicrophoneOpenedByHandNeedsNoNameButTakesIt() {
+        assertEquals(Command("what time is it"), attention.hearAddressed("what time is it"))
+        assertEquals(Command("what time is it"), attention.hearAddressed("Alice what time is it"))
+        assertEquals(Stop, attention.hearAddressed("stop"))
+        assertEquals(Called, attention.hearAddressed(" "))
+    }
+
+    @Test
+    fun lettersOfAnyAlphabetAreCompared() {
+        // The recogniser writes U+0435 where the owner typed U+0451, and both are the same word said aloud.
+        val semyon = "\u0421\u0435\u043c\u0451\u043d"
+        val heard = "\u0441\u0435\u043c\u0435\u043d \u0441\u0442\u043e\u043f"
+
+        assertEquals(Stop, Attention(listOf(semyon), listOf("\u0441\u0442\u043e\u043f")).hear(heard, now))
+    }
+}
