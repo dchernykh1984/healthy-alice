@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Healthy Alice</string>
+
+    <!-- The one button. A tap on it while the assistant is busy takes the question back. -->
+    <string name="speak">Speak</string>
+    <string name="connecting">Connecting\u2026</string>
+    <string name="listening">Listening\u2026</string>
+    <string name="thinking">Thinking\u2026</string>
+    <string name="quiet">Quiet</string>
+
+    <string name="no_phone">No phone with the assistant is near.</string>
+    <string name="phone_lost">The phone stopped answering. Try once more.</string>
 </resources>
