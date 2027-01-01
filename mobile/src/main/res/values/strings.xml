@@ -33,6 +33,7 @@
     <string name="todo_voice">This phone has no voice for the assistant\u2019s language.</string>
     <string name="todo_notifications">Reminders need notifications.</string>
     <string name="todo_battery">Without an exception from battery saving Android may put it to sleep.</string>
+    <string name="todo_updates">It installs its new versions by itself once you allow it to install apps.</string>
     <string name="type_key">Type the key</string>
     <string name="install_voice">Install a voice</string>
     <string name="allow">Allow</string>
@@ -57,11 +58,20 @@
     <string name="keys">Keys</string>
     <string name="keys_about">They stay on this phone, encrypted, and are never shown again.</string>
     <string name="key_model">Language model</string>
+    <string name="key_updates">GitHub token for updates from a private repository</string>
     <string name="key_is_kept">Kept. Type another to replace it</string>
     <string name="key_is_missing">Not typed yet</string>
     <string name="save">Save</string>
     <string name="forget">Forget</string>
+    <string name="updates">Updates</string>
     <string name="version">Version %1$s</string>
+    <string name="update_now">Look for a new version</string>
+    <string name="updates_off">This version was not built by GitHub Actions, so it does not update itself.</string>
+    <string name="update_looking">Looking\u2026</string>
+    <string name="update_newest">This is the newest version.</string>
+    <string name="update_installing">Installing\u2026</string>
+    <string name="update_no_access">GitHub does not show new versions. A private repository needs a token, and the old one may have expired.</string>
+    <string name="update_failed">It did not work. Trying again within a day.</string>
 
     <!-- Notifications -->
     <string name="channel_listening">Listening and playing</string>
@@ -69,6 +79,8 @@
     <string name="channel_reminder">Reminders</string>
     <string name="tap_to_listen">Tap to make me listen again</string>
     <string name="tap_to_listen_why">Android lets an app begin to listen only while you look at it</string>
+    <string name="update_ready">A new version is here</string>
+    <string name="update_ready_why">Tap to install it</string>
 
     <!-- Said aloud, in the language of the assistant -->
     <string name="model_not_chosen">I have no language model yet. Name one in the harness.</string>

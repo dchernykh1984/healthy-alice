@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +31,8 @@ import com.dchernykh.healthyalice.mobile.BuildConfig
 import com.dchernykh.healthyalice.mobile.R
 import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.settings.Microphone
+import com.dchernykh.healthyalice.mobile.update.Update
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun SettingsTab(app: AssistantApp) =
@@ -55,8 +58,10 @@ internal fun SettingsTab(app: AssistantApp) =
         Key(app.secrets, SecretStore.MODEL, stringResource(R.string.key_model))
         // The owner's own tools name the keys they need in the harness.
         app.harness.secrets.forEach { Key(app.secrets, it, it) }
+        if (app.updater.isOn) Key(app.secrets, SecretStore.UPDATES, stringResource(R.string.key_updates))
 
-        Text(stringResource(R.string.version, BuildConfig.VERSION_NAME))
+        Heading(R.string.updates)
+        Updates(app)
     }
 
 private val Microphone.about
@@ -118,3 +123,29 @@ private fun Key(
         if (isKept) TextButton(onClick = { keep(null) }) { Text(stringResource(R.string.forget)) }
     }
 }
+
+@Composable
+private fun Updates(app: AssistantApp) {
+    Text(stringResource(R.string.version, BuildConfig.VERSION_NAME))
+    if (!app.updater.isOn) {
+        Text(stringResource(R.string.updates_off))
+        return
+    }
+    val update by app.updater.state.collectAsStateWithLifecycle()
+    OutlinedButton(
+        onClick = { app.scope.launch { app.updater.update() } },
+        enabled = update != Update.LOOKING,
+    ) { Text(stringResource(R.string.update_now)) }
+    update.about?.let { Text(stringResource(it)) }
+}
+
+private val Update.about
+    get() =
+        when (this) {
+            Update.UNKNOWN -> null
+            Update.LOOKING -> R.string.update_looking
+            Update.NEWEST -> R.string.update_newest
+            Update.INSTALLING -> R.string.update_installing
+            Update.NO_ACCESS -> R.string.update_no_access
+            Update.FAILED -> R.string.update_failed
+        }

@@ -31,6 +31,7 @@
     <string name="todo_voice">На телефоне нет голоса для языка помощника.</string>
     <string name="todo_notifications">Для напоминаний нужны уведомления.</string>
     <string name="todo_battery">Без исключения из экономии заряда Android может его усыпить.</string>
+    <string name="todo_updates">Он сам поставит свои новые версии, если разрешить ему установку приложений.</string>
     <string name="type_key">Ввести ключ</string>
     <string name="install_voice">Установить голос</string>
     <string name="allow">Разрешить</string>
@@ -55,11 +56,20 @@
     <string name="keys">Ключи</string>
     <string name="keys_about">Хранятся только на этом телефоне, в зашифрованном виде, и больше не показываются.</string>
     <string name="key_model">Языковая модель</string>
+    <string name="key_updates">Токен GitHub для обновлений из приватного репозитория</string>
     <string name="key_is_kept">Сохранён. Чтобы заменить, введите другой</string>
     <string name="key_is_missing">Ещё не введён</string>
     <string name="save">Сохранить</string>
     <string name="forget">Забыть</string>
+    <string name="updates">Обновления</string>
     <string name="version">Версия %1$s</string>
+    <string name="update_now">Проверить обновление</string>
+    <string name="updates_off">Эту версию собрал не GitHub Actions, поэтому сама она не обновляется.</string>
+    <string name="update_looking">Проверяю…</string>
+    <string name="update_newest">Это последняя версия.</string>
+    <string name="update_installing">Устанавливаю…</string>
+    <string name="update_no_access">GitHub не показывает новые версии. Приватному репозиторию нужен токен, а прежний мог истечь.</string>
+    <string name="update_failed">Не получилось. Попробую ещё раз в течение суток.</string>
 
     <!-- Notifications -->
     <string name="channel_listening">Прослушивание и музыка</string>
@@ -67,6 +77,8 @@
     <string name="channel_reminder">Напоминания</string>
     <string name="tap_to_listen">Нажмите, чтобы я снова слушал</string>
     <string name="tap_to_listen_why">Android разрешает начать слушать, только пока вы смотрите на приложение</string>
+    <string name="update_ready">Вышла новая версия</string>
+    <string name="update_ready_why">Нажмите, чтобы установить</string>
 
     <!-- Said aloud, in the language of the assistant -->
     <string name="model_not_chosen">У меня ещё нет языковой модели. Её нужно назвать в настройках репозитория.</string>
