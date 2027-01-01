@@ -120,11 +120,11 @@ class WebTool(
     private fun String.withSecrets(value: (String) -> String) =
         WebToolSettings.secret.replace(this) { value(it.groupValues[1]) }
 
-    // A form writes a space as "+", which in a path is a plus.
-    private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
-
     private companion object {
         /** The model reads every character of the answer, and the owner pays for it. */
         const val MAX_CHARS = 12_000
     }
 }
+
+// A form writes a space as "+", which in a path is a plus.
+internal fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")

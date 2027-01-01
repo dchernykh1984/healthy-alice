@@ -7,7 +7,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import java.net.URLEncoder
 
 /**
  * Turns the answer of a [WebToolSettings] into something to listen to: where in its JSON the recordings are.
@@ -55,14 +54,7 @@ data class PlaySettings(
                 val (isSecret, name) = match.destructured
                 val value = if (isSecret.isEmpty()) recording.text(name) else secret(name)
                 if (value == null) lacks = true
-                if (template.startsWith(
-                        "https://",
-                    )
-                ) {
-                    URLEncoder.encode(value.orEmpty(), Charsets.UTF_8.name())
-                } else {
-                    value.orEmpty()
-                }
+                if (template.startsWith("https://")) encoded(value.orEmpty()) else value.orEmpty()
             }
         return text.takeUnless { lacks }
     }
