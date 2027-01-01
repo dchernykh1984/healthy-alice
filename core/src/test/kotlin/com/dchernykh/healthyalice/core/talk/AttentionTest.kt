@@ -6,6 +6,8 @@ import com.dchernykh.healthyalice.core.talk.Heard.NotForMe
 import com.dchernykh.healthyalice.core.talk.Heard.Stop
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AttentionTest {
     private val attention = Attention(names = listOf("Alice", "Hey Ellis"), stopWords = listOf("stop", "be quiet"))
@@ -39,6 +41,24 @@ class AttentionTest {
         attention.hear("Alice", now)
 
         assertEquals(NotForMe, attention.hear("pass me the salt", now + 8_001))
+    }
+
+    @Test
+    fun anAnswerThatBeganInTimeIsHeardToItsEnd() {
+        attention.waitForAnswer(now)
+
+        assertEquals(Command("a very long one"), attention.hear("a very long one", now + 9_500, now + 7_100))
+        assertEquals(NotForMe, attention.hear("pass me the salt", now + 12_300, now + 10_900))
+    }
+
+    @Test
+    fun theNameAndAStopWordAreNoticedBeforeAPhraseEnds() {
+        assertTrue(attention.isCalledIn("la la la alice what"))
+        assertFalse(attention.isCalledIn("la la la malice"))
+
+        assertTrue(attention.isStop("la la la alice be quiet"))
+        assertFalse(attention.isStop("alice"))
+        assertFalse(attention.isStop("la la stop"), "a song may well say it")
     }
 
     @Test

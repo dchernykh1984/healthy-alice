@@ -27,7 +27,6 @@ sealed interface Heard {
 class Attention(
     names: List<String>,
     stopWords: List<String>,
-    private val window: Duration = Duration.ofSeconds(8),
 ) {
     private val names = names.map(::words).filter { it.isNotEmpty() }
     private val stopWords = stopWords.map(::words).filter { it.isNotEmpty() }
@@ -35,15 +34,25 @@ class Attention(
 
     /** From now on the next phrase needs no name. */
     fun waitForAnswer(nowMs: Long) {
-        waitingUntilMs = nowMs + window.toMillis()
+        waitingUntilMs = nowMs + WINDOW.toMillis()
     }
 
+    fun isWaiting(nowMs: Long) = nowMs <= waitingUntilMs
+
+    /** Whether a phrase that may still be going on has the name in it. */
+    fun isCalledIn(phrase: String) = afterName(words(phrase)) != null
+
+    /** Whether it ends in an order to be quiet. Obeyed at once: next to music a phrase may take long to end. */
+    fun isStop(phrase: String) = afterName(words(phrase)) in stopWords
+
+    /** A phrase that began in time is an answer, however long it took to say. */
     fun hear(
         phrase: String,
         nowMs: Long,
+        beganMs: Long = nowMs,
     ): Heard {
         val said = words(phrase)
-        val waiting = nowMs <= waitingUntilMs
+        val waiting = isWaiting(beganMs)
         val afterName = afterName(said)
         val command = afterName ?: said.takeIf { waiting }
         if (command == null || said.isEmpty()) return Heard.NotForMe
@@ -72,11 +81,14 @@ class Attention(
                 ?.let { name -> said.drop(start + name.size) }
         }
 
-    private companion object {
+    companion object {
+        /** How long the next phrase needs no name. */
+        val WINDOW: Duration = Duration.ofSeconds(8)
+
         private val notInWord = Regex("[^\\p{L}\\p{N}]+")
 
         // U+0451 is written with and without its dots, and a recogniser does not choose as a person does.
-        fun words(text: String) =
+        private fun words(text: String) =
             text
                 .lowercase()
                 .replace('\u0451', '\u0435')
