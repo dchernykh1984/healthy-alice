@@ -48,7 +48,7 @@
         </service>
 
         <receiver
-            android:name=".InstallReceiver"
+            android:name=".UpdateReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

@@ -59,22 +59,23 @@ class UpdateListener : WearableListenerService() {
 
     private fun result(id: Int): IntentSender {
         val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(this, id, Intent(this, InstallReceiver::class.java), mutable).intentSender
+        return PendingIntent.getBroadcast(this, id, Intent(this, UpdateReceiver::class.java), mutable).intentSender
     }
 }
 
-/**
- * Hears what came of an installation, and that the app has been replaced. The second wakes the new version up, and
- * [WatchApp] tells the phone about it.
- */
-class InstallReceiver : BroadcastReceiver() {
+/** Hears that the app has been replaced, and what came of an installation. */
+class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_SUCCESS)
+        // Nothing to do: the new version has just been woken up by this, and [WatchApp] tells the phone about it.
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) return
-        // Seen only while the app is open. Once the owner has allowed this app to install, Android asks no more.
+        // Android asks no more once the owner has allowed this app to install.
+        // shortcut: Wear OS 3 asks for every version, and is heard only while the app is open; a notification that
+        // brings the question back is worth its lines if such watches turn out to be in use.
         @Suppress("DEPRECATION")
         val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
         context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
