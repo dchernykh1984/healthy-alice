@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
+import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
 import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.update.Update
 
@@ -62,6 +63,8 @@ internal fun ToDo(
                 Missing(R.string.todo_notifications, R.string.allow) {
                     askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }.takeUnless { context.mayNotify() },
+                Missing(R.string.todo_assistant, R.string.choose) { context.open(Settings.ACTION_VOICE_INPUT_SETTINGS) }
+                    .takeUnless { PhoneAssistant.isChosen(context) },
                 Missing(R.string.todo_battery, R.string.allow) { context.askToStayAwake() }
                     .takeUnless { context.staysAwake() },
                 Missing(R.string.todo_updates, R.string.allow) {

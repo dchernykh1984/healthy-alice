@@ -30,11 +30,13 @@
     <string name="todo_model_key">Языковой модели нужен ваш ключ.</string>
     <string name="todo_voice">На телефоне нет голоса для языка помощника.</string>
     <string name="todo_notifications">Для напоминаний нужны уведомления.</string>
+    <string name="todo_assistant">Если выбрать его помощником телефона, он сам продолжит слушать после перезагрузки и обновления.</string>
     <string name="todo_battery">Без исключения из экономии заряда Android может его усыпить.</string>
     <string name="todo_updates">Он сам поставит свои новые версии, если разрешить ему установку приложений.</string>
     <string name="type_key">Ввести ключ</string>
     <string name="install_voice">Установить голос</string>
     <string name="allow">Разрешить</string>
+    <string name="choose">Выбрать</string>
     <string name="microphone_refused">Без микрофона он прочтёт только то, что вы напишете. Разрешите микрофон в настройках приложения на телефоне.</string>
 
     <!-- The memory tab -->
