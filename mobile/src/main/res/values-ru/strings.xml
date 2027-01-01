@@ -92,5 +92,6 @@
     <string name="model_unexpected_answer">Не поняла ответ языковой модели. Попробуйте ещё раз.</string>
     <string name="nothing_plays">Ничего из этого включить не получилось.</string>
     <string name="watch_not_allowed">Микрофон часов выключен в настройках телефона.</string>
+    <string name="no_recognition">Телефон пока не смог скачать распознавание речи.</string>
     <string name="nothing_heard">Ничего не слышно.</string>
 </resources>
