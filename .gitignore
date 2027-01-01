@@ -1,0 +1,79 @@
+# ===== IDEs =====
+
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.vscode/
+.zed/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+.vim/
+Session.vim
+\#*\#
+.\#*
+
+# ===== AI agents =====
+
+# AGENTS.md, CLAUDE.md and .claude/skills/ are committed on purpose, so a fresh session starts
+# knowing how this project works. Only the per-machine state stays out.
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.cursor/
+.windsurf/
+.gemini/
+.aider*
+.continue/
+.copilot/
+
+# ===== Android / Kotlin / Gradle =====
+
+build/
+.gradle/
+.kotlin/
+mobile/release/
+wear/release/
+
+# Only the per-module gradle.lockfile files are version-controlled; `--write-locks` also emits this one.
+settings-gradle.lockfile
+
+.cxx/
+local.properties
+
+*.apk
+*.aab
+*.ap_
+*.aar
+*.dex
+*.class
+*.hprof
+
+# ===== Secrets (never commit) =====
+
+*.jks
+*.keystore
+*.p12
+keystore.properties
+secrets.properties
+.env
+.env.*
+
+# ===== Logs =====
+
+*.log
+logs/
+
+# ===== OS =====
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Temporary files =====
+
+# Notes, task lists and review notes live here; they may hold secrets.
+tmp/
+temp/
