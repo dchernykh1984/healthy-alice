@@ -12,11 +12,15 @@ import android.speech.tts.UtteranceProgressListener
 import com.dchernykh.healthyalice.core.speech.Spoken
 import com.dchernykh.healthyalice.core.talk.Voice
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -47,7 +51,10 @@ class PhoneVoice(
 
     /** Looks for the voice once more: the owner may have just installed it. */
     fun lookAgain() {
-        if (mutableCanSpeak.value != false) return
+        if (mutableCanSpeak.value == false) reconnect()
+    }
+
+    private fun reconnect() {
         mutableCanSpeak.value = null
         engine.shutdown()
         engine = connect()
@@ -64,10 +71,11 @@ class PhoneVoice(
         return connected
     }
 
-    override suspend fun say(text: String) {
-        engine.setAudioAttributes(attributes())
-        speak(text) { piece, id -> engine.speak(piece, TextToSpeech.QUEUE_ADD, Bundle(), id) }
-    }
+    override suspend fun say(text: String) =
+        speak(text) { piece, id ->
+            engine.setAudioAttributes(attributes())
+            engine.speak(piece, TextToSpeech.QUEUE_ADD, Bundle(), id)
+        }
 
     /** Hands the sound over as it is made instead of playing it: 16-bit samples, one channel, and their rate. */
     suspend fun synthesize(
@@ -94,23 +102,50 @@ class PhoneVoice(
         text: String,
         onSound: (Int, ByteArray) -> Unit = { _, _ -> },
         start: (String, String) -> Int,
-    ) {
-        if (canSpeak.first { it != null } != true) return
-        Spoken.pieces(text, TextToSpeech.getMaxSpeechInputLength()).forEach { piece ->
-            suspendCancellableCoroutine { continuation ->
-                val id = ids.incrementAndGet().toString()
-                waiting[id] = Waiting(continuation, onSound)
-                continuation.invokeOnCancellation {
-                    waiting.remove(id)
-                    engine.stop()
-                }
-                if (start(piece, id) != TextToSpeech.SUCCESS) over(id)
-            }
+    ) = Spoken.pieces(text, TextToSpeech.getMaxSpeechInputLength()).forEach { piece ->
+        if (!isTaken(piece, onSound, start)) {
+            // The store has updated the engine: this link to it is dead for good, and a new one works.
+            reconnect()
+            isTaken(piece, onSound, start)
         }
     }
 
-    private fun over(id: String) {
-        waiting.remove(id)?.continuation?.resume(Unit)
+    /** Returns when the piece has been said, or at once with false when the engine does not take it. */
+    private suspend fun isTaken(
+        piece: String,
+        onSound: (Int, ByteArray) -> Unit,
+        start: (String, String) -> Int,
+    ): Boolean =
+        coroutineScope {
+            if (withTimeoutOrNull(CONNECT_MS) { canSpeak.first { it != null } } != true) return@coroutineScope true
+            val id = ids.incrementAndGet().toString()
+            val guard = launch { noticeDeath(id) }
+            val isTaken =
+                suspendCancellableCoroutine { continuation ->
+                    waiting[id] = Waiting(continuation, onSound)
+                    continuation.invokeOnCancellation {
+                        waiting.remove(id)
+                        engine.stop()
+                    }
+                    if (start(piece, id) != TextToSpeech.SUCCESS) over(id, isTaken = false)
+                }
+            guard.cancel()
+            isTaken
+        }
+
+    /** An engine that dies half way through a piece says nothing of it, and the assistant would speak for ever. */
+    private suspend fun noticeDeath(id: String) {
+        do delay(DEATH_CHECK_MS) while (engine.isSpeaking)
+        // The last of the sound may still be on its way.
+        delay(DEATH_CHECK_MS)
+        over(id)
+    }
+
+    private fun over(
+        id: String,
+        isTaken: Boolean = true,
+    ) {
+        waiting.remove(id)?.continuation?.resume(isTaken)
     }
 
     private fun attributes() =
@@ -121,7 +156,7 @@ class PhoneVoice(
             .build()
 
     private class Waiting(
-        val continuation: CancellableContinuation<Unit>,
+        val continuation: CancellableContinuation<Boolean>,
         val onSound: (Int, ByteArray) -> Unit,
     ) {
         @Volatile
@@ -166,5 +201,7 @@ class PhoneVoice(
     private companion object {
         const val SIGNAL_VOLUME = 60
         const val SIGNAL_MS = 300L
+        const val CONNECT_MS = 10_000L
+        const val DEATH_CHECK_MS = 2_000L
     }
 }
