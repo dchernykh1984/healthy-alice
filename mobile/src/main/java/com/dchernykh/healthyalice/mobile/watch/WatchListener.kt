@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.vosk.Model
 import org.vosk.Recognizer
 import java.io.IOException
 import java.io.InputStream
@@ -51,7 +52,14 @@ class WatchListener : WearableListenerService() {
             out.write(Frame.Failed(app.spoken(R.string.watch_not_allowed)))
             return
         }
-        val phrase = recognise(sound)
+        val model =
+            try {
+                app.ears.model()
+            } catch (_: IOException) {
+                out.write(Frame.Failed(app.spoken(R.string.no_recognition)))
+                return
+            }
+        val phrase = recognise(sound, model)
         when (val heard = app.attention.hearAddressed(phrase)) {
             Heard.NotForMe, Heard.Called -> out.write(Frame.Failed(app.spoken(R.string.nothing_heard)))
             Heard.Stop -> withContext(Dispatchers.Main) { app.session.stop() }
@@ -63,9 +71,11 @@ class WatchListener : WearableListenerService() {
     }
 
     /** Reads until the first phrase ends, or the watch stops sending. */
-    private suspend fun recognise(sound: InputStream): String {
-        val model = app.ears.model()
-        return Recognizer(model, WatchLink.SAMPLE_RATE.toFloat()).use { recogniser ->
+    private fun recognise(
+        sound: InputStream,
+        model: Model,
+    ): String =
+        Recognizer(model, WatchLink.SAMPLE_RATE.toFloat()).use { recogniser ->
             val samples = ByteArray(WatchLink.SAMPLE_RATE / 5)
             var phrase = ""
             while (phrase.isEmpty()) {
@@ -75,7 +85,6 @@ class WatchListener : WearableListenerService() {
             }
             phrase
         }
-    }
 
     private inner class WatchSpeaker(
         private val out: OutputStream,
