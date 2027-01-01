@@ -1,5 +1,6 @@
 package com.dchernykh.healthyalice.core.harness
 
+import com.dchernykh.healthyalice.core.music.Music
 import com.dchernykh.healthyalice.core.net.Http
 import com.dchernykh.healthyalice.core.net.HttpRequest
 import com.dchernykh.healthyalice.core.tools.Parameter
@@ -7,6 +8,7 @@ import com.dchernykh.healthyalice.core.tools.Tool
 import com.dchernykh.healthyalice.core.tools.parameters
 import com.dchernykh.healthyalice.core.tools.text
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import java.net.URLEncoder
 
@@ -22,24 +24,34 @@ data class WebToolSettings(
     val parameters: Map<String, String> = emptyMap(),
     val url: String,
     val headers: Map<String, String> = emptyMap(),
+    /** The answer is not read but played. */
+    val play: PlaySettings? = null,
 ) {
     /** The keys this tool needs, which the app then asks the owner for. */
     val secrets: Set<String>
-        get() = (headers.values + url).flatMap { text -> secret.findAll(text).map { it.groupValues[1] } }.toSet()
+        get() =
+            (headers.values + url + play?.sound.orEmpty())
+                .flatMap { text -> secret.findAll(text).map { it.groupValues[1] } }
+                .toSet()
 
     internal fun problem(): String? {
         val used = place.findAll(url).map { it.groupValues[1] }.toSet()
-        val host = url.removePrefix("https://").substringBefore('/').substringBefore('?')
         return when {
             !name.matches(toolName) -> "\"name\" is small Latin letters, digits and underscores, at most 64"
             description.isBlank() -> "\"description\" is all the model knows about the tool"
             !url.startsWith("https://") -> "\"url\" has to start with https://"
-            '{' in host -> "the host in \"url\" is fixed: the model must not choose where a key is sent"
+            !namesItsHost(url) -> "the host in \"url\" is fixed: the model must not choose where a key is sent"
+            play != null && play.sound.contains(secret) && !namesItsHost(play.sound) ->
+                "the host in \"play.sound\" is fixed when a key is sent there"
             used != parameters.keys -> "\"url\" uses $used and \"parameters\" describes ${parameters.keys}"
             holdsKey() -> "write {secret:NAME} instead of the key itself: everything here is packed into the app"
             else -> null
         }
     }
+
+    private fun namesItsHost(address: String) =
+        address.startsWith("https://") &&
+            '{' !in address.removePrefix("https://").substringBefore('/').substringBefore('?')
 
     private fun holdsKey(): Boolean {
         val inHeader = headers.any { (name, value) -> name.contains(keyLike) && !value.contains(secret) }
@@ -58,6 +70,7 @@ data class WebToolSettings(
 class WebTool(
     private val settings: WebToolSettings,
     private val http: Http,
+    private val music: Music,
     private val secret: (String) -> String?,
 ) : Tool {
     override val name = settings.name
@@ -78,8 +91,28 @@ class WebTool(
                 .withSecrets { encoded(keys[it].orEmpty()) }
         val headers = settings.headers.mapValues { (_, value) -> value.withSecrets { keys[it].orEmpty() } }
         val answer = http.ask(HttpRequest(url, headers))
-        val body = answer.body.take(MAX_CHARS)
-        return if (answer.isSuccess) body else "Not done: the service answered ${answer.status}. $body"
+        return when {
+            !answer.isSuccess -> "Not done: the service answered ${answer.status}. ${answer.body.take(MAX_CHARS)}"
+            settings.play == null -> answer.body.take(MAX_CHARS)
+            else -> play(settings.play, answer.body) { keys[it].orEmpty() }
+        }
+    }
+
+    private fun play(
+        settings: PlaySettings,
+        answer: String,
+        secret: (String) -> String,
+    ): String {
+        val tracks =
+            try {
+                settings.tracks(answer, secret)
+            } catch (_: SerializationException) {
+                return "Not done: the service's answer is not JSON."
+            }
+        if (tracks.isEmpty()) return "Nothing was found, so nothing is playing."
+        music.play(tracks, settings.continues)
+        val others = tracks.drop(1).joinToString("; ") { it.title }
+        return "Playing now: ${tracks.first().title}. \"next\" goes on with: ${others.ifEmpty { "nothing" }}"
     }
 
     private fun String.withSecrets(value: (String) -> String) =

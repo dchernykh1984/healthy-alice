@@ -1,5 +1,7 @@
 package com.dchernykh.healthyalice.core.harness
 
+import com.dchernykh.healthyalice.core.music.Track
+import com.dchernykh.healthyalice.core.music.WrittenMusic
 import com.dchernykh.healthyalice.core.net.HttpAnswer
 import com.dchernykh.healthyalice.core.net.HttpRequest
 import kotlinx.serialization.json.JsonObject
@@ -21,19 +23,41 @@ class WebToolTest {
             headers = mapOf("X-Api-Key" to "Key {secret:weather}", "Accept" to "application/json"),
         )
 
+    private val songs =
+        WebToolSettings(
+            name = "songs",
+            description = "Songs by name",
+            parameters = mapOf("wish" to "What to look for"),
+            url = "https://example.com/search?q={wish}",
+            play =
+                PlaySettings(
+                    list = "response.found",
+                    title = "{artist}: {title}",
+                    sound = "https://example.com/stream?id={id}&password={secret:music}",
+                ),
+        )
+
     private val asked = mutableListOf<HttpRequest>()
+    private val music = WrittenMusic()
 
     private fun run(
         arguments: Map<String, String> = mapOf("city" to "Rio de Janeiro"),
         answer: HttpAnswer = HttpAnswer(200, "{\"t\":31}"),
         secret: String? = "s&1",
+        settings: WebToolSettings = weather,
     ) = WebTool(
-        weather,
+        settings,
         {
             asked += it
             answer
         },
+        music,
     ) { secret }.run(JsonObject(arguments.mapValues { JsonPrimitive(it.value) }))
+
+    private fun play(
+        answer: String,
+        play: PlaySettings? = songs.play,
+    ) = run(mapOf("wish" to "fox"), HttpAnswer(200, answer), settings = songs.copy(play = play))
 
     @Test
     fun theModelFillsInTheAddressAndThePhoneTheKey() {
@@ -76,9 +100,65 @@ class WebToolTest {
     }
 
     @Test
+    fun whatAServiceFoundIsPlayedAndTheModelHearsWhatItIs() {
+        val answer =
+            """{"response":{"found":[
+                {"id":7,"artist":"The Foxes","title":"Snow"},
+                {"id":"a b","artist":"Vixen","title":"Den"},
+                {"id":9,"title":"Nobody sings it"}
+            ]}}"""
+
+        assertEquals("Playing now: The Foxes: Snow. \"next\" goes on with: Vixen: Den", play(answer))
+
+        val expected =
+            listOf(
+                Track("The Foxes: Snow", "https://example.com/stream?id=7&password=s%261"),
+                Track("Vixen: Den", "https://example.com/stream?id=a+b&password=s%261"),
+            )
+        assertEquals(expected, music.tracks)
+        assertEquals(true, music.continues)
+    }
+
+    @Test
+    fun anAnswerThatIsTheListItselfIsPlayedToo() {
+        val stations = PlaySettings(title = "{name}", sound = "{url}", continues = false)
+        val answer =
+            """[{"name":"Calm","url":"https://radio.example.com/calm"},{"name":"Old","url":"http://example.com/old"}]"""
+
+        assertContains(play(answer, stations), "Calm")
+
+        assertEquals(listOf(Track("Calm", "https://radio.example.com/calm")), music.tracks, "Android refuses http")
+        assertEquals(false, music.continues)
+    }
+
+    @Test
+    fun aServiceCannotTalkTheAppOutOfAKey() {
+        val stations = PlaySettings(title = "{name} {name}", sound = "{url}")
+
+        play("""[{"name":"{secret:music}","url":"https://example.com/{secret:music}"}]""", stations)
+
+        val track = Track("{secret:music} {secret:music}", "https://example.com/{secret:music}")
+        assertEquals(listOf(track), music.tracks)
+    }
+
+    @Test
+    fun nothingFoundLeavesTheMusicAsItWas() {
+        val before = listOf(Track("Old", "https://example.com/old"))
+        music.play(before, continues = true)
+
+        assertContains(play("""{"response":{"found":[]}}"""), "Nothing was found")
+        assertContains(play("""{"error":"busy"}"""), "Nothing was found")
+        assertContains(play("<html lang=\"en\">Sign in</html>"), "not JSON")
+
+        assertEquals(before, music.tracks)
+    }
+
+    @Test
     fun theKeysAToolNeedsAreKnownByName() {
         assertEquals(setOf("weather"), weather.secrets)
+        assertEquals(setOf("music"), songs.secrets)
         assertNull(weather.problem())
+        assertNull(songs.problem())
     }
 
     @Test
@@ -93,5 +173,9 @@ class WebToolTest {
         assertContains(refusal(weather.copy(parameters = mapOf("city" to "", "day" to ""))), "day")
         assertContains(refusal(weather.copy(headers = mapOf("Authorization" to "Bearer abc"))), "{secret:NAME}")
         assertContains(refusal(weather.copy(url = "https://example.com/{city}?appid=abc")), "{secret:NAME}")
+        assertContains(
+            refusal(songs.copy(play = songs.play?.copy(sound = "https://{host}/?password={secret:music}"))),
+            "play.sound",
+        )
     }
 }
