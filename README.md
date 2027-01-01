@@ -47,6 +47,50 @@ gh workflow run release.yml --repo <you>/my-alice
 The apps are then on the **Releases** page of your copy: `healthy-alice-mobile.apk` for the phone and
 `healthy-alice-wear.apk` for the watch.
 
+**5. Put it on the phone.** Open the Releases page in the phone's browser, signed in to GitHub, and install
+`healthy-alice-mobile.apk`. The app opens with a list of what is still missing, and a button next to each:
+
+- the key of your language model ([which one to choose](docs/providers.md)), typed into **Settings**;
+- a voice for your language, notifications, and leave to work while the screen is off;
+- leave to install apps, so that it puts its own new versions in place without asking;
+- **being the phone's assistant**. Without it Android silences the microphone after every restart and every
+  update, and the app has to ask you for a tap.
+
+Then press **Listen**. The network that recognises speech, some 50 MB, is downloaded the first time.
+
+Some makers, such as Xiaomi and Huawei, close what works in the background whatever Android allows. If the assistant
+stops hearing you after a while, [find your phone here](https://dontkillmyapp.com) and allow the app to start by
+itself.
+
+**6. Let it update itself.** A private copy needs a key to its releases: make a
+[fine-grained token](https://github.com/settings/personal-access-tokens/new) for this one repository with the
+permission **Contents: Read-only** and nothing else, and type it into **Settings**. The phone looks for a new
+version once a day on Wi-Fi, or when you press **Look for a new version** there, and says on its first screen when
+the token has expired.
+
+**7. Put it on the watch**, if you have one with Wear OS 3 or later. Connect the watch to your computer
+([how](https://developer.android.com/training/wearables/get-started/debugging)) and run:
+
+```bash
+adb install healthy-alice-wear.apk
+adb shell appops set com.dchernykh.healthyalice REQUEST_INSTALL_PACKAGES allow
+```
+
+The second line lets the watch app take its updates from the phone without asking.
+
+**What Google is about to change.** In 2027 it means to let phones all over the world install and update only the
+apps [whose developer has registered them](https://developer.android.com/developer-verification). Yours is not. Once
+your phone refuses it, do one of these:
+
+- switch on the [advanced flow](https://developer.android.com/developer-verification/guides/faq) in the phone's
+  settings, for good. It is done once, and takes a restart and a day of waiting;
+- or register the app with a free
+  [limited distribution account](https://developer.android.com/developer-verification/guides/limited-distribution),
+  which covers 50 devices. The name it has now is taken, so give it your own **before the first build**:
+  `applicationId` in `gradle.properties`.
+
+What is installed with `adb`, as on the watch above, is not checked.
+
 **Later, to take what is new here:**
 
 ```bash
@@ -58,12 +102,36 @@ git pull --no-rebase --no-edit origin main &&
 Commit what you have changed in the folder first. If git reports a conflict, you have changed the same lines as this
 repository: open the file it names, keep the lines you want, `git commit -a --no-edit`, and run the command again.
 
+## Talking to it
+
+- Say the name and what you want in one breath, or the name alone, and go on after the beep.
+- When it asks you something back, answer without the name.
+- While it thinks or speaks, it listens for one thing: its name and "stop".
+- **Settings, Microphones it listens to** is where you tick the sources: the phone, a Bluetooth speaker or headset, the
+  watch. Pair the speaker with the phone as usual; answers and music go to it by themselves. Its microphone works
+  only while no music plays: Bluetooth cannot do both well.
+- On the watch, open the app and speak. Everything is done by the phone, so it has to be near.
+
+## What leaves the phone
+
+| What | Where it goes |
+| --- | --- |
+| Sound | Nowhere. It is turned into words on the phone. From the watch it goes to the phone |
+| Words not meant for the assistant | Nowhere. They are forgotten at once |
+| What you said after the name, the last few minutes of the conversation, your instructions, and **all it remembers about you** | To the language model you chose, with every question |
+| What a tool needs: a place for the weather, a name to search for | To the service named in that tool's file in `harness/tools/` |
+| The words of every answer | To the app that reads them aloud, the one chosen in Android's settings for text-to-speech. Pick a voice that works without the network, and they stay on the phone |
+
+It remembers only what you would want known next month, such as a birthday. **Memory** in the app shows all of it
+and deletes what you choose. A passing question is never written down.
+
 ## What is kept secret, and where
 
 | Secret | Where it lives | Who can read it |
 | --- | --- | --- |
 | The signing key | `~/.healthy-alice` on your computer, and the secrets of GitHub Actions in your copy | You. GitHub never shows a secret again, and a workflow gets it only on `main` |
 | Your harness | Your private copy, and inside the app file built from it | You, and whoever you give the app file to |
+| The keys of the language model and of the tools, and the token for updates | Typed into the app, sealed with a key of the phone's own key store | Only the app on that phone. They are in no backup, never reach the watch and are never shown again |
 
 Never write a key or a password into `harness/`: everything in it is packed into the app as it is. A
 harness with a field the app does not know, such as `apiKey`, does not build.
