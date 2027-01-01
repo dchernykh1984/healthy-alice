@@ -38,6 +38,9 @@ class Player(
     private val again = Runnable(::open)
     private val settled = Runnable { playlist?.settled() }
 
+    /** Android waits for a silent server as long as it takes, and for one that refuses half a minute. */
+    private val late = Runnable { playlist?.let { follow(it.broke()) } }
+
     private var isPaused = false
     private var isHeld = false
     private var isInterrupted = false
@@ -121,8 +124,17 @@ class Player(
         next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         next.setOnPreparedListener {
             isReady = true
+            main.removeCallbacks(late)
             main.postDelayed(settled, SETTLED_MS)
             soundOrNot()
+        }
+        next.setOnInfoListener { _, what, _ ->
+            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) main.removeCallbacks(late)
+            // A recording is waited for: it would not go on from where it was.
+            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START && playlist.track.isLive) {
+                main.postDelayed(late, PATIENCE_MS)
+            }
+            true
         }
         next.setOnCompletionListener { follow(playlist.ended()) }
         next.setOnErrorListener { _, _, _ ->
@@ -132,6 +144,7 @@ class Player(
         try {
             next.setDataSource(playlist.track.url)
             next.prepareAsync()
+            main.postDelayed(late, PATIENCE_MS)
         } catch (_: IOException) {
             follow(playlist.broke())
         }
@@ -153,8 +166,7 @@ class Player(
     }
 
     private fun release() {
-        main.removeCallbacks(again)
-        main.removeCallbacks(settled)
+        listOf(again, settled, late).forEach(main::removeCallbacks)
         sounding?.release()
         sounding = null
         isReady = false
@@ -193,5 +205,6 @@ class Player(
     private companion object {
         const val TRY_AGAIN_MS = 10_000L
         const val SETTLED_MS = 5_000L
+        const val PATIENCE_MS = 15_000L
     }
 }
