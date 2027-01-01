@@ -32,6 +32,13 @@ data class Talk(
     val answered: String = "",
 )
 
+/** What comes of a command. */
+data class Reply(
+    val text: String,
+    /** Why nothing came of it, in the words of whoever refused. Null when all went well. Never said aloud. */
+    val trouble: String? = null,
+)
+
 /** Says a text aloud, on the phone or on the watch, and returns when it has been said. */
 fun interface Speaker {
     suspend fun say(text: String)
@@ -50,7 +57,7 @@ interface Voice : Speaker {
 class Session(
     private val scope: CoroutineScope,
     private val attention: Attention,
-    private val answer: suspend (String) -> String,
+    private val answer: suspend (String) -> Reply,
     private val voice: Voice,
     private val music: Music,
     private val clock: Clock,
@@ -112,7 +119,8 @@ class Session(
         speaker: Speaker = voice,
     ): Job {
         speaking?.cancel()
-        return takeFloor(speaker) {
+        // Who asked on the watch is answered there, and the room has not heard the question back.
+        return takeFloor(speaker, mayAskBack = speaker === voice) {
             enter(Talk(Phase.THINKING, asked = command))
             answer(command)
         }
@@ -120,9 +128,9 @@ class Session(
 
     /** Says a reminder as soon as the assistant has finished what it is saying. */
     fun announce(text: String): Job =
-        takeFloor(voice) {
+        takeFloor(voice, mayAskBack = false) {
             enter(Talk(Phase.THINKING))
-            text
+            Reply(text)
         }
 
     /** Be quiet, whatever it is. */
@@ -134,7 +142,8 @@ class Session(
 
     private fun takeFloor(
         speaker: Speaker,
-        text: suspend () -> String,
+        mayAskBack: Boolean,
+        reply: suspend () -> Reply,
     ): Job =
         scope.launch {
             floor.withLock {
@@ -142,12 +151,13 @@ class Session(
                 waiting?.cancel()
                 var asksBack = false
                 try {
-                    val spoken = Spoken.clean(text())
+                    val reply = reply()
+                    val spoken = Spoken.clean(reply.text)
                     enter(talk.value.copy(phase = Phase.SPEAKING, answered = spoken))
                     speaker.say(spoken)
                     // The room, and a speaker on Bluetooth even more so, falls silent a little later.
                     delay(ECHO_MS)
-                    asksBack = spoken.endsWith('?')
+                    asksBack = mayAskBack && reply.trouble == null && spoken.endsWith('?')
                 } finally {
                     if (!asksBack) enter(talk.value.copy(phase = Phase.IDLE))
                 }
