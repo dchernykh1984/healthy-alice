@@ -53,8 +53,10 @@ class ChatModel(
         messages: List<JsonObject>,
         tools: List<Tool>,
     ): ModelAnswer {
-        val answer = ask(body(messages, tools).toString())
-        val shown = answer.body.take(SHOWN_CHARS)
+        val key = usableKey()
+        val answer = ask(body(messages, tools).toString(), key)
+        // A service may repeat the key it refuses.
+        val shown = answer.body.replace(key, "***").take(SHOWN_CHARS)
         troubleOf(answer.status)?.let { throw ModelException(it, "${answer.status} $shown") }
         return try {
             parse(answer.body)
@@ -64,25 +66,30 @@ class ChatModel(
         }
     }
 
-    private fun ask(body: String): HttpAnswer {
-        val key = key()
-        troubleWith(key)?.let { throw ModelException(it) }
+    private fun ask(
+        body: String,
+        key: String,
+    ): HttpAnswer {
         val url = settings.baseUrl.trimEnd('/') + "/chat/completions"
         return try {
             http.ask(HttpRequest(url, mapOf("Authorization" to "Bearer $key"), body))
         } catch (e: IOException) {
-            throw ModelException(ModelTrouble.NO_CONNECTION, cause = e)
+            throw ModelException(ModelTrouble.NO_CONNECTION, e.message.orEmpty(), e)
         }
     }
 
-    private fun troubleWith(key: String?): ModelTrouble? =
-        when {
-            !settings.isChosen -> ModelTrouble.NOT_CHOSEN
-            key == null -> ModelTrouble.NO_KEY
-            // A letter of another alphabet that looks the same, or a space in the middle: no service has such keys.
-            !key.all { it in '!'..'~' } -> ModelTrouble.KEY_REFUSED
-            else -> null
-        }
+    private fun usableKey(): String {
+        val key = key()
+        val trouble =
+            when {
+                !settings.isChosen -> ModelTrouble.NOT_CHOSEN
+                key.isNullOrEmpty() -> ModelTrouble.NO_KEY
+                // A letter of another alphabet that looks the same, or a space in the middle: no service has such keys.
+                !key.all { it in '!'..'~' } -> ModelTrouble.KEY_REFUSED
+                else -> return key
+            }
+        throw ModelException(trouble)
+    }
 
     private fun troubleOf(status: Int): ModelTrouble? =
         when (status) {

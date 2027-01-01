@@ -223,6 +223,24 @@ class SessionTest {
         }
 
     @Test
+    fun whatTheServiceSaidWhenItRefusedIsShownAndNotSpoken() =
+        runTest {
+            val session = session()
+            reply = Reply("It does not answer.", trouble = "400 no such model")
+            session.ask("what time is it").join()
+
+            assertEquals(
+                Talk(Phase.IDLE, "what time is it", "It does not answer.", "400 no such model"),
+                session.talk.value,
+            )
+            assertEquals(listOf("It does not answer."), said)
+
+            reply = Reply("It is ten.")
+            session.ask("what time is it").join()
+            assertEquals("", session.talk.value.trouble, "the trouble is over")
+        }
+
+    @Test
     fun aReminderWaitsForItsTurn() =
         runTest {
             val session = session()
