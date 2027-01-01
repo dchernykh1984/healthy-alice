@@ -29,6 +29,8 @@ data class Talk(
     val phase: Phase = Phase.IDLE,
     val asked: String = "",
     val answered: String = "",
+    /** What the service said when it refused. */
+    val trouble: String = "",
 )
 
 /** What comes of a command. */
@@ -172,7 +174,8 @@ class Session(
                 try {
                     val reply = reply()
                     val spoken = Spoken.clean(reply.text)
-                    enter(talk.value.copy(phase = Phase.SPEAKING, answered = spoken))
+                    val trouble = reply.trouble.orEmpty()
+                    enter(talk.value.copy(phase = Phase.SPEAKING, answered = spoken, trouble = trouble))
                     speaker.say(spoken)
                     // The room, and a speaker on Bluetooth even more so, falls silent a little later.
                     delay(ECHO_MS)

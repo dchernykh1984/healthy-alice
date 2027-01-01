@@ -86,12 +86,14 @@ class ChatModelTest {
         val trouble = assertFailsWith<ModelException> { offline.answer(emptyList(), emptyList()) }
 
         assertEquals(ModelTrouble.NO_CONNECTION, trouble.trouble)
+        assertEquals("example.com", trouble.details, "it may be the address that is misspelt")
     }
 
     @Test
     fun theKeyIsInNoErrorAnyoneCouldReadOverAShoulder() {
-        val trouble = trouble(HttpAnswer(401, "bad key"))
-
-        assertFalse("k-secret" in trouble.message.orEmpty() + trouble.details)
+        for (answer in listOf(HttpAnswer(401, "bad key k-secret"), HttpAnswer(200, "Bearer k-secret is no JSON"))) {
+            val trouble = trouble(answer)
+            assertFalse("k-secret" in trouble.message.orEmpty() + trouble.details, answer.body)
+        }
     }
 }

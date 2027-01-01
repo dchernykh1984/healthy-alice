@@ -89,6 +89,7 @@ private fun LastWords(talk: Talk) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
             if (talk.asked.isNotEmpty()) Text(talk.asked, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (talk.answered.isNotEmpty()) Text(talk.answered, style = MaterialTheme.typography.bodyLarge)
+            if (talk.trouble.isNotEmpty()) Text(talk.trouble, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
