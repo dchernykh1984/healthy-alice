@@ -95,7 +95,8 @@ class AssistantApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notices.createChannels(this)
-        memory
+        // A forced stop loses the alarm, and a new phone is given the memory without it.
+        reminders.setAlarm(memory.memory)
         UpdateWorker.schedule(this)
         scope.launch {
             combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
