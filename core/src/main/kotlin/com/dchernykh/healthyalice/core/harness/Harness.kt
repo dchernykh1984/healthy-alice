@@ -1,0 +1,105 @@
+package com.dchernykh.healthyalice.core.harness
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import java.util.Locale
+
+/** What the owner wrote in `harness/harness.json`. */
+@Serializable
+data class HarnessSettings(
+    /** What the assistant answers to, as it is said aloud. */
+    val name: String,
+    /** Other ways the recogniser may write the name down. */
+    val alsoHeardAs: List<String> = emptyList(),
+    /** BCP 47. Chooses the voice. */
+    val language: String,
+    /** Said after the name, each of these silences the assistant at once, without asking the model. */
+    val stopWords: List<String>,
+    val speech: SpeechModel,
+    val model: LanguageModel,
+)
+
+/** The neural network that recognises speech on the phone: a Vosk model, as its site offers it. */
+@Serializable
+data class SpeechModel(
+    val url: String,
+    val sha256: String,
+)
+
+/** The language model that is asked what to do, behind any service that speaks the chat-completions protocol. */
+@Serializable
+data class LanguageModel(
+    /** Up to and not including `/chat/completions`. Empty until the owner has chosen a service. */
+    val baseUrl: String = "",
+    val name: String = "",
+    /** Sent with every request as it stands: what one service wants and another refuses. */
+    val extra: JsonObject = JsonObject(emptyMap()),
+) {
+    val isChosen get() = baseUrl.isNotBlank() && name.isNotBlank()
+}
+
+/** Where the harness is read from: a folder in the tests, the app's assets on the phone. */
+interface HarnessFiles {
+    fun read(path: String): String
+
+    /** The names of the files in a folder; none when there is no such folder. */
+    fun list(folder: String): List<String>
+}
+
+/** Says what is wrong in words the owner of a copy can act on: it is what a failed build shows them. */
+class HarnessException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
+/** What makes one assistant differ from another. */
+class Harness(
+    val settings: HarnessSettings,
+    /** Every file of `harness/instructions/`, in the order of their names. */
+    val instructions: String,
+) {
+    companion object {
+        private const val SETTINGS = "harness.json"
+        private const val INSTRUCTIONS = "instructions"
+
+        // An unknown field is refused, not skipped: it is a misspelt setting, or a key somebody put where
+        // everyone who gets hold of the app file can read it.
+        private val json = Json
+
+        fun load(files: HarnessFiles): Harness {
+            val settings =
+                try {
+                    json.decodeFromString<HarnessSettings>(files.read(SETTINGS))
+                } catch (e: SerializationException) {
+                    throw HarnessException("harness/$SETTINGS: ${e.message}", e)
+                }
+            settings.problem()?.let { throw HarnessException("harness/$SETTINGS: $it") }
+            val instructions =
+                files
+                    .list(INSTRUCTIONS)
+                    .filter { it.endsWith(".md") }
+                    .sorted()
+                    .joinToString("\n\n") { files.read("$INSTRUCTIONS/$it").trim() }
+            return Harness(settings, instructions)
+        }
+    }
+}
+
+private val sha256 = Regex("[0-9a-f]{64}")
+
+private fun HarnessSettings.problem(): String? =
+    when {
+        (alsoHeardAs + name).any { spoken -> spoken.none(Char::isLetter) } ->
+            "\"name\" and \"alsoHeardAs\" are said aloud, so each needs letters"
+        Locale.forLanguageTag(language).language.isEmpty() ->
+            "\"language\" is a tag such as \"ru-RU\" or \"en-US\", not \"$language\""
+        stopWords.none { it.isNotBlank() } ->
+            "\"stopWords\" needs a word that silences the assistant"
+        !speech.url.startsWith("https://") || !speech.sha256.matches(sha256) ->
+            "\"speech\" needs an https address and the file's SHA-256, 64 small letters and digits"
+        model.baseUrl.isNotBlank() && !model.baseUrl.startsWith("https://") ->
+            "\"model.baseUrl\" has to start with https://, for the key travels with every request"
+        else -> null
+    }

@@ -1,0 +1,31 @@
+# detekt configuration. Overrides layer on top of detekt's bundled defaults
+# (build-upon-default-config = true in the module build scripts).
+
+complexity:
+  LongMethod:
+    # Declarative @Composable UI functions are legitimately long.
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 7
+    constructorThreshold: 7
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # Immutable configuration types expose the same operation once per tier
+    # (default / discipline / sport), and a formatter has one small function per
+    # unit it renders. Both land just past the default of 11 while staying
+    # simple; splitting them would scatter closely related code.
+    thresholdInClasses: 15
+    thresholdInObjects: 15
+
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Magic-number noise is not useful for this UI/config code.
+    active: false
+  ReturnCount:
+    # Guard-clause early returns keep sensor and sync handling readable.
+    max: 3

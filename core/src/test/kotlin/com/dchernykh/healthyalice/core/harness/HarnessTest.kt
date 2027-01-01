@@ -1,0 +1,100 @@
+package com.dchernykh.healthyalice.core.harness
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The harness as a folder on disk, which is how the owner of a copy writes it. */
+class FolderFiles(
+    private val folder: File,
+) : HarnessFiles {
+    override fun read(path: String) = File(folder, path).readText()
+
+    override fun list(folder: String) =
+        File(this.folder, folder)
+            .list()
+            .orEmpty()
+            .toList()
+}
+
+/** The harness as a few strings, for what the repository's own one does not show. */
+class MapFiles(
+    private val files: Map<String, String>,
+) : HarnessFiles {
+    override fun read(path: String) = files.getValue(path)
+
+    override fun list(folder: String) =
+        files.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/") }
+}
+
+class HarnessTest {
+    private val settings =
+        """
+        {
+          "name": "Jarvis",
+          "language": "en-US",
+          "stopWords": ["stop"],
+          "speech": { "url": "https://example.com/model.zip", "sha256": "${"0a".repeat(32)}" },
+          "model": { "baseUrl": "https://example.com/v1", "name": "some-model" }
+        }
+        """.trimIndent()
+
+    private fun load(
+        settings: String = this.settings,
+        vararg others: Pair<String, String>,
+    ) = Harness.load(MapFiles(mapOf("harness.json" to settings, *others)))
+
+    private fun refusal(settings: String) = assertFailsWith<HarnessException> { load(settings) }.message.orEmpty()
+
+    @Test
+    fun theHarnessOfThisRepositoryLoads() {
+        val harness = Harness.load(FolderFiles(File(System.getProperty("harness"))))
+
+        assertTrue(harness.settings.name.isNotBlank())
+        assertTrue(harness.instructions.isNotBlank(), "an assistant without instructions has no character")
+    }
+
+    @Test
+    fun everyInstructionFileIsReadInTheOrderOfItsName() {
+        val harness =
+            load(
+                settings,
+                "instructions/2-family.md" to "Lucy is a friend.\n",
+                "instructions/1-character.md" to "Be brief.\n",
+                "instructions/notes.txt" to "not an instruction",
+            )
+
+        assertEquals("Be brief.\n\nLucy is a friend.", harness.instructions)
+    }
+
+    @Test
+    fun aKeyWrittenIntoTheHarnessIsRefusedByName() {
+        // Everything in the folder is packed into the app in the clear.
+        val withKey = settings.replace("\"name\": \"some-model\"", "\"name\": \"some-model\", \"apiKey\": \"sk-123\"")
+
+        assertContains(refusal(withKey), "apiKey")
+    }
+
+    @Test
+    fun aHarnessWithoutAChosenModelIsWholeAndSaysSo() {
+        val harness = load(settings.replace("https://example.com/v1", "").replace("some-model", ""))
+
+        assertFalse(harness.settings.model.isChosen)
+        assertTrue(load().settings.model.isChosen)
+    }
+
+    @Test
+    fun eachMistakeIsNamedInWordsTheOwnerCanActOn() {
+        assertContains(refusal(settings.replace("Jarvis", " ")), "name")
+        assertContains(refusal(settings.replace("en-US", "?")), "language")
+        assertContains(refusal(settings.replace("\"stop\"", "")), "stopWords")
+        assertContains(refusal(settings.replace("0a0a", "0A0A")), "SHA-256")
+        assertContains(refusal(settings.replace("https://example.com/model", "http://example.com/model")), "https")
+        assertContains(refusal(settings.replace("https://example.com/v1", "http://example.com/v1")), "baseUrl")
+        assertContains(refusal(settings.replace("\"name\": \"Jarvis\",", "")), "name")
+    }
+}
