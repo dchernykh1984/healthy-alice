@@ -9,6 +9,8 @@ class SpokenTest {
     fun marksAndPicturesAreNotReadOut() {
         assertEquals("It is cold today, dress warm", Spoken.clean("**It is cold** today, `dress` warm \u2744\uFE0F\n"))
         assertEquals("2 + 2 = 4, 5 %", Spoken.clean("2 + 2 = 4, 5 %"))
+        // The degree and the number sign stand among the pictures, and are read aloud all the same.
+        assertEquals("+5 \u00B0C, \u2116 7", Spoken.clean("+5 \u00B0C, \u2116 7 \u2600\uD83C\uDF1E"))
     }
 
     @Test

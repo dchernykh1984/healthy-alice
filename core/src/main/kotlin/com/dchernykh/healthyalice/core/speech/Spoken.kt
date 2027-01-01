@@ -2,7 +2,8 @@ package com.dchernykh.healthyalice.core.speech
 
 /** Makes what a model writes fit to be read aloud. */
 object Spoken {
-    private val notSpoken = Regex("[*#`_~]|\\p{So}|\\uFE0F|\\u200D")
+    // Up to the arrows the signs are words: degrees, number, trade mark. From there on they are pictures.
+    private val notSpoken = Regex("[*#`_~]|(?![\\u0000-\\u218F])\\p{So}|\\uFE0F|\\u200D")
     private val sentenceEnd = Regex("(?<=[.!?\u2026])\\s+|\\n+")
 
     /** A voice reads marks of emphasis and pictures out by name. */
