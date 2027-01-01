@@ -27,9 +27,11 @@ class SpeechModelFolderTest {
 
     private var served = ByteArray(0)
     private var status = 200
+    private var timesAsked = 0
     private val server =
         HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
             createContext("/model.zip") { exchange ->
+                timesAsked++
                 exchange.sendResponseHeaders(status, served.size.toLong())
                 exchange.responseBody.use { it.write(served) }
             }
@@ -84,8 +86,11 @@ class SpeechModelFolderTest {
         served = archive("some-model-0.1/am/final.mdl" to "weights")
         val model = model(sha256 = "0a".repeat(32))
 
-        assertContains(assertFailsWith<IOException> { model.install() }.message.orEmpty(), "SHA-256")
+        assertContains(assertFailsWith<WrongModelException> { model.install() }.message.orEmpty(), "SHA-256")
         assertFalse(model.isInstalled)
+
+        assertFailsWith<WrongModelException> { model.install() }
+        assertEquals(1, timesAsked, "the mistake is in the harness, and another 50 MB do not mend it")
     }
 
     @Test

@@ -163,6 +163,7 @@ fun Hearing.describe(context: Context): String =
     when (this) {
         Hearing.Off -> context.getString(R.string.hearing_off)
         Hearing.Failed -> context.getString(R.string.hearing_failed)
+        Hearing.WrongModel -> context.getString(R.string.hearing_wrong_model)
         is Hearing.Preparing -> context.getString(R.string.hearing_preparing, percent)
         is Hearing.On ->
             if (microphones.isEmpty()) {

@@ -6,9 +6,11 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import com.dchernykh.healthyalice.core.speech.WrongModelException
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.settings.Microphone
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -46,6 +48,9 @@ sealed interface Hearing {
 
     /** The neural network did not come. It is asked for again by itself. */
     data object Failed : Hearing
+
+    /** What came is not what the harness names, and will not be until the harness is mended. */
+    data object WrongModel : Hearing
 }
 
 /**
@@ -99,6 +104,9 @@ class Ears(
         while (true) {
             try {
                 return model()
+            } catch (_: WrongModelException) {
+                mutableHearing.value = Hearing.WrongModel
+                awaitCancellation()
             } catch (_: IOException) {
                 mutableHearing.value = Hearing.Failed
                 delay(MODEL_RETRY_MS)

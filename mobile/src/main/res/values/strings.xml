@@ -10,6 +10,7 @@
     <string name="hearing_off">Not listening</string>
     <string name="hearing_preparing">Downloading speech recognition, %1$d%%</string>
     <string name="hearing_failed">Speech recognition did not download. Trying again in a minute</string>
+    <string name="hearing_wrong_model">Speech recognition is not the file the harness names. Correct \u201cspeech\u201d in harness/harness.json</string>
     <string name="hearing_on">Listening: %1$s</string>
     <string name="hearing_deaf">No microphone gives sound. If this stays, turn listening off and on</string>
     <string name="microphone_phone">phone</string>
