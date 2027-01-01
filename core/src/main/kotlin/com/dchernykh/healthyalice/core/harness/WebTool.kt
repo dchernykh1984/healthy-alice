@@ -1,0 +1,95 @@
+package com.dchernykh.healthyalice.core.harness
+
+import com.dchernykh.healthyalice.core.net.Http
+import com.dchernykh.healthyalice.core.net.HttpRequest
+import com.dchernykh.healthyalice.core.tools.Parameter
+import com.dchernykh.healthyalice.core.tools.Tool
+import com.dchernykh.healthyalice.core.tools.parameters
+import com.dchernykh.healthyalice.core.tools.text
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import java.net.URLEncoder
+
+/**
+ * A tool the owner describes in `harness/tools/<name>.json`, without code: an address to read and what to put
+ * into it. `{place}` stands for what the model fills in, `{secret:NAME}` for a key typed into the app.
+ */
+@Serializable
+data class WebToolSettings(
+    val name: String,
+    val description: String,
+    /** What the model fills in: a name and what it means. */
+    val parameters: Map<String, String> = emptyMap(),
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+) {
+    /** The keys this tool needs, which the app then asks the owner for. */
+    val secrets: Set<String>
+        get() = (headers.values + url).flatMap { text -> secret.findAll(text).map { it.groupValues[1] } }.toSet()
+
+    internal fun problem(): String? {
+        val used = place.findAll(url).map { it.groupValues[1] }.toSet()
+        val host = url.removePrefix("https://").substringBefore('/').substringBefore('?')
+        return when {
+            !name.matches(toolName) -> "\"name\" is small Latin letters, digits and underscores, at most 64"
+            description.isBlank() -> "\"description\" is all the model knows about the tool"
+            !url.startsWith("https://") -> "\"url\" has to start with https://"
+            '{' in host -> "the host in \"url\" is fixed: the model must not choose where a key is sent"
+            used != parameters.keys -> "\"url\" uses $used and \"parameters\" describes ${parameters.keys}"
+            holdsKey() -> "write {secret:NAME} instead of the key itself: everything here is packed into the app"
+            else -> null
+        }
+    }
+
+    private fun holdsKey(): Boolean {
+        val inHeader = headers.any { (name, value) -> name.contains(keyLike) && !value.contains(secret) }
+        val query = url.substringAfter('?', "").split('&').map { it.split('=', limit = 2) }
+        return inHeader || query.any { (it.first().contains(keyLike)) && !it.getOrElse(1) { "" }.contains(secret) }
+    }
+
+    internal companion object {
+        val place = Regex("\\{([a-z][a-z0-9_]*)\\}")
+        val secret = Regex("\\{secret:([A-Za-z0-9_]+)\\}")
+        private val toolName = Regex("[a-z][a-z0-9_]{0,63}")
+        private val keyLike = Regex("auth|key|token|secret|passw|appid", RegexOption.IGNORE_CASE)
+    }
+}
+
+class WebTool(
+    private val settings: WebToolSettings,
+    private val http: Http,
+    private val secret: (String) -> String?,
+) : Tool {
+    override val name = settings.name
+    override val description = settings.description
+    override val parameters: JsonObject =
+        parameters(settings.parameters.map { (name, meaning) -> Parameter(name, meaning) })
+
+    override fun run(arguments: JsonObject): String {
+        val missing = settings.parameters.keys.filter { arguments.text(it) == null }
+        if (missing.isNotEmpty()) return "Not done: $missing is missing."
+        val keys = settings.secrets.associateWith { secret(it) }
+        val absent = keys.filterValues { it == null }.keys
+        if (absent.isNotEmpty()) return "Not done: the owner has not typed the key $absent into the app's settings yet."
+
+        val url =
+            WebToolSettings.place
+                .replace(settings.url) { encoded(arguments.text(it.groupValues[1]).orEmpty()) }
+                .withSecrets { encoded(keys[it].orEmpty()) }
+        val headers = settings.headers.mapValues { (_, value) -> value.withSecrets { keys[it].orEmpty() } }
+        val answer = http.ask(HttpRequest(url, headers))
+        val body = answer.body.take(MAX_CHARS)
+        return if (answer.isSuccess) body else "Not done: the service answered ${answer.status}. $body"
+    }
+
+    private fun String.withSecrets(value: (String) -> String) =
+        WebToolSettings.secret.replace(this) { value(it.groupValues[1]) }
+
+    // A form writes a space as "+", which in a path is a plus.
+    private fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
+
+    private companion object {
+        /** The model reads every character of the answer, and the owner pays for it. */
+        const val MAX_CHARS = 12_000
+    }
+}

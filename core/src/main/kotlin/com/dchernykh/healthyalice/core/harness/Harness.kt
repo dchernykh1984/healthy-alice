@@ -61,31 +61,53 @@ class Harness(
     val settings: HarnessSettings,
     /** Every file of `harness/instructions/`, in the order of their names. */
     val instructions: String,
+    /** Every file of `harness/tools/`. */
+    val tools: List<WebToolSettings> = emptyList(),
 ) {
+    /** The names of the keys the owner's tools need. The app asks for them; the harness only names them. */
+    val secrets: Set<String> get() = tools.flatMap { it.secrets }.toSortedSet()
+
     companion object {
         private const val SETTINGS = "harness.json"
         private const val INSTRUCTIONS = "instructions"
+        private const val TOOLS = "tools"
 
         // An unknown field is refused, not skipped: it is a misspelt setting, or a key somebody put where
         // everyone who gets hold of the app file can read it.
         private val json = Json
 
         fun load(files: HarnessFiles): Harness {
-            val settings =
-                try {
-                    json.decodeFromString<HarnessSettings>(files.read(SETTINGS))
-                } catch (expected: SerializationException) {
-                    // Its first line only: the next ones quote the file, and with it a key somebody put there.
-                    throw HarnessException("harness/$SETTINGS: ${expected.message?.lineSequence()?.first()}")
-                }
-            settings.problem()?.let { throw HarnessException("harness/$SETTINGS: $it") }
+            val settings = files.parse<HarnessSettings>(SETTINGS) { it.problem() }
             val instructions =
                 files
                     .list(INSTRUCTIONS)
                     .filter { it.endsWith(".md") }
                     .sorted()
                     .joinToString("\n\n") { files.read("$INSTRUCTIONS/$it").trim() }
-            return Harness(settings, instructions)
+            val tools =
+                files
+                    .list(TOOLS)
+                    .filter { it.endsWith(".json") }
+                    .sorted()
+                    .map { file -> files.parse<WebToolSettings>("$TOOLS/$file") { it.problem() } }
+            val twice = tools.groupBy { it.name }.filterValues { it.size > 1 }.keys
+            if (twice.isNotEmpty()) throw HarnessException("harness/$TOOLS: two tools are named $twice")
+            return Harness(settings, instructions, tools)
+        }
+
+        private inline fun <reified T> HarnessFiles.parse(
+            path: String,
+            problem: (T) -> String?,
+        ): T {
+            val parsed =
+                try {
+                    json.decodeFromString<T>(read(path))
+                } catch (expected: SerializationException) {
+                    // Its first line only: the next ones quote the file, and with it a key somebody put there.
+                    throw HarnessException("harness/$path: ${expected.message?.lineSequence()?.first()}")
+                }
+            problem(parsed)?.let { throw HarnessException("harness/$path: $it") }
+            return parsed
         }
     }
 }

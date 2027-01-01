@@ -1,0 +1,9 @@
+{
+  "name": "weather",
+  "description": "Погода сейчас и на три дня в любом месте. Координаты города укажи сам. Если человек не назвал место, возьми его город из того, что ты о нём помнишь, а если не помнишь, спроси.",
+  "parameters": {
+    "latitude": "Широта, десятичная дробь, например 48.86",
+    "longitude": "Долгота, десятичная дробь, например 2.35"
+  },
+  "url": "https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,weather_code&forecast_days=3&timezone=auto"
+}
