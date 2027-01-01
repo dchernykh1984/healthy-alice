@@ -28,8 +28,8 @@ fun interface Http {
 /**
  * The platform's own client, which is all a few JSON calls need.
  *
- * It follows no redirect: the request carries a key in its headers, and following one would hand that key to
- * whatever host the answer names.
+ * It follows a redirect only when the request has no headers of its own: a key travels in them, and would be handed
+ * to whatever host the answer names.
  */
 class PlatformHttp(
     private val connectTimeoutMs: Int = 10_000,
@@ -48,7 +48,7 @@ class PlatformHttp(
     ): T {
         val connection = URL(request.url).openConnection() as HttpURLConnection
         try {
-            connection.instanceFollowRedirects = false
+            connection.instanceFollowRedirects = request.headers.isEmpty()
             connection.connectTimeout = connectTimeoutMs
             connection.readTimeout = readTimeoutMs
             request.headers.forEach(connection::setRequestProperty)

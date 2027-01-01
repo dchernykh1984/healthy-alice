@@ -76,6 +76,9 @@ class PlatformHttpTest {
 
         assertEquals(302, http.ask(HttpRequest("$address/moved", mapOf("Authorization" to "Bearer k"))).status)
         assertTrue(askedElsewhere.isEmpty())
+
+        assertEquals(200, http.ask(HttpRequest("$address/moved")).status, "with nothing to lose it goes along")
+        assertEquals(listOf<String?>(null), askedElsewhere)
     }
 
     @Test
