@@ -17,9 +17,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // The phone and the watch share one applicationId and one signing key: without both, the Data
-        // Layer between them delivers nothing and says nothing about it.
-        applicationId = "com.dchernykh.healthyalice"
+        applicationId = providers.gradleProperty("applicationId").get()
         // Android 12: the first to choose a Bluetooth microphone by setCommunicationDevice and to let an
         // app update itself without asking each time.
         minSdk = 31
