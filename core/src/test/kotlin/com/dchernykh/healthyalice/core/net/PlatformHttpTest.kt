@@ -1,0 +1,101 @@
+package com.dchernykh.healthyalice.core.net
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class PlatformHttpTest {
+    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply { start() }
+    private val address = "http://${server.address.hostString}:${server.address.port}"
+    private val http = PlatformHttp(connectTimeoutMs = 2_000, readTimeoutMs = 300)
+
+    private fun on(
+        path: String,
+        answer: (HttpExchange) -> Unit,
+    ) = server.createContext(path) { exchange -> exchange.use(answer) }
+
+    private fun HttpExchange.send(
+        status: Int,
+        body: String,
+    ) {
+        sendResponseHeaders(
+            status,
+            body
+                .toByteArray()
+                .size
+                .toLong()
+                .takeIf { it > 0 } ?: -1,
+        )
+        if (body.isNotEmpty()) responseBody.write(body.toByteArray())
+    }
+
+    @AfterTest
+    fun stop() = server.stop(0)
+
+    @Test
+    fun aBodyIsPostedAsJsonWithItsHeaders() {
+        on("/echo") {
+            val body = it.requestBody.readBytes().decodeToString()
+            val headers = it.requestHeaders
+            it.send(200, "${it.requestMethod} ${headers.getFirst("Content-Type")} ${headers.getFirst("X-Key")} $body")
+        }
+
+        val answer = http.ask(HttpRequest("$address/echo", mapOf("X-Key" to "k"), "{\"a\":\"\u044f\"}"))
+
+        assertEquals(HttpAnswer(200, "POST application/json k {\"a\":\"\u044f\"}"), answer)
+    }
+
+    @Test
+    fun whatTheServiceSaysAboutARefusalIsKept() {
+        on("/refused") { it.send(401, "wrong key") }
+        on("/silent") { it.send(500, "") }
+
+        assertEquals(HttpAnswer(401, "wrong key"), http.ask(HttpRequest("$address/refused")))
+        assertEquals(HttpAnswer(500, ""), http.ask(HttpRequest("$address/silent")))
+    }
+
+    @Test
+    fun aRedirectIsNotFollowedWithTheKeyInHand() {
+        val askedElsewhere = CopyOnWriteArrayList<String?>()
+        on("/elsewhere") {
+            askedElsewhere += it.requestHeaders.getFirst("Authorization")
+            it.send(200, "")
+        }
+        on("/moved") {
+            it.responseHeaders.add("Location", "$address/elsewhere")
+            it.send(302, "")
+        }
+
+        assertEquals(302, http.ask(HttpRequest("$address/moved", mapOf("Authorization" to "Bearer k"))).status)
+        assertTrue(askedElsewhere.isEmpty())
+    }
+
+    @Test
+    fun anEndlessAnswerIsCutOffInsteadOfFillingTheMemory() {
+        on("/long") {
+            it.sendResponseHeaders(200, 0)
+            val piece = ByteArray(64 * 1024) { 'a'.code.toByte() }
+            // The client hangs up in the middle, which is what this test is about.
+            runCatching { repeat(64) { _ -> it.responseBody.write(piece) } }
+        }
+
+        assertEquals(1024 * 1024, http.ask(HttpRequest("$address/long")).body.length)
+    }
+
+    @Test
+    fun silenceAndAClosedDoorAreBothNoAnswer() {
+        on("/slow") { Thread.sleep(900) }
+
+        assertFailsWith<IOException> { http.ask(HttpRequest("$address/slow")) }
+        server.stop(0)
+        assertFailsWith<IOException> { http.ask(HttpRequest("$address/slow")) }
+    }
+}
