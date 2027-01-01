@@ -72,6 +72,26 @@ class HarnessTest {
     }
 
     @Test
+    fun everyToolFileIsReadAndItsKeysAreNamed() {
+        fun tool(
+            name: String,
+            secret: String,
+        ) = """{"name":"$name","description":"d","url":"https://example.com/?key={secret:$secret}"}"""
+
+        val harness = load(settings, "tools/b.json" to tool("bus", "city"), "tools/a.json" to tool("air", "air"))
+
+        assertEquals(listOf("air", "bus"), harness.tools.map { it.name })
+        assertEquals(setOf("air", "city"), harness.secrets)
+        val twice =
+            assertFailsWith<HarnessException> {
+                load(settings, "tools/a.json" to tool("bus", "a"), "tools/b.json" to tool("bus", "b"))
+            }
+        assertContains(twice.message.orEmpty(), "bus")
+        val broken = assertFailsWith<HarnessException> { load(settings, "tools/a.json" to tool("Bus stop", "a")) }
+        assertContains(broken.message.orEmpty(), "harness/tools/a.json")
+    }
+
+    @Test
     fun aKeyWrittenIntoTheHarnessIsRefusedByName() {
         // Everything in the folder is packed into the app in the clear.
         val withKey = settings.replace("\"name\": \"some-model\"", "\"name\": \"some-model\", \"apiKey\": \"sk-123\"")
