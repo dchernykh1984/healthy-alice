@@ -69,6 +69,8 @@ class ListeningService : Service() {
     override fun onDestroy() {
         isRunning = false
         scope.cancel()
+        // One shown before Android refused the service would stay for good.
+        Notices.remove(this, Notices.LISTENING)
         super.onDestroy()
     }
 
