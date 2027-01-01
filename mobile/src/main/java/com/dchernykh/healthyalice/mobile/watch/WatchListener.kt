@@ -15,6 +15,10 @@ import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -94,9 +98,21 @@ class WatchListener : WearableListenerService() {
             when {
                 !isThere -> Unit
                 !app.settings.choices.value.watchSpeaks -> app.voice.say(text)
-                else -> app.voice.synthesize(text) { rate, samples -> send(Frame.Sound(rate, samples)) }
+                else -> synthesize(text)
             }
         }
+
+        /**
+         * The voice is made faster than the watch plays it. It waits in a queue of ours: were the engine to wait for
+         * the watch, Android would drop what it cannot hand over.
+         */
+        private suspend fun synthesize(text: String) =
+            coroutineScope {
+                val sounds = Channel<Frame.Sound>(Channel.UNLIMITED)
+                launch(Dispatchers.IO) { sounds.consumeEach(::send) }
+                app.voice.synthesize(text) { rate, samples -> sounds.trySend(Frame.Sound(rate, samples)) }
+                sounds.close()
+            }
 
         /** False when the watch is gone: the answer was for its owner, and nobody else is to hear it. */
         private fun send(frame: Frame): Boolean =
