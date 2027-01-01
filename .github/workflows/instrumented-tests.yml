@@ -1,0 +1,67 @@
+name: Instrumented tests
+
+# The tests that need Android, on a phone and on both shapes of watch. An emulator has no paired device
+# and no Bluetooth, so what passes between the phone, the watch and a loudspeaker is checked by hand.
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  connected:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            module: mobile
+            profile: pixel_6
+            api-level: 34
+            target: google_apis
+          - name: watch-round
+            module: wear
+            profile: wearos_large_round
+            api-level: 34
+            target: android-wear
+          - name: watch-square
+            module: wear
+            profile: wearos_square
+            api-level: 33
+            target: android-wear
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: gradle/actions/setup-gradle@v6
+      # Built before the emulator starts, so a slow download never eats into its time.
+      - name: Build the tests
+        run: ./gradlew :${{ matrix.module }}:assembleDebug :${{ matrix.module }}:assembleDebugAndroidTest
+      - name: ${{ matrix.name }} instrumented tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          script: ./gradlew :${{ matrix.module }}:connectedDebugAndroidTest
+      - name: Upload test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: connected-report-${{ matrix.name }}
+          path: ${{ matrix.module }}/build/reports/androidTests/connected/
+          if-no-files-found: ignore
