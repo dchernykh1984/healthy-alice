@@ -57,10 +57,12 @@ data class PlaySettings(
         return text.takeUnless { lacks }
     }
 
-    internal fun strange(): String? =
+    internal fun problem(): String? =
         list.strange("play.list")
             ?: title.strange("play.title", ownField)
             ?: sound.strange("play.sound", ownField, WebToolSettings.secret)
+            ?: "\"play.sound\" is a field in braces, such as {audio}, or an address that starts with https://"
+                .takeUnless { sound.startsWith("{") || sound.startsWith("https://") }
 
     /** What [way] leads to: a dot goes from an object to what lies in it. */
     private fun JsonElement.at(way: String): JsonElement? =
@@ -72,7 +74,7 @@ data class PlaySettings(
         (at(way.substringBeforeLast('.', "")) as? JsonObject)?.text(way.substringAfterLast('.'))
 
     private companion object {
-        val field = Regex("\\{(secret:)?([^{}\"]+)\\}")
-        val ownField = Regex("\\{(?!secret:)[^{}\"]+\\}")
+        val field = Regex("\\{(secret:)?($NAME)\\}")
+        val ownField = Regex("\\{(?!(?i:secret)\\s*:)$NAME\\}")
     }
 }
