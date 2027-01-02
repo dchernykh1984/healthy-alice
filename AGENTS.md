@@ -24,12 +24,13 @@ language model what to do; a Wear OS watch is a microphone and a loudspeaker for
   is opened, in each one of a stack, and grows by a row after every cycle (`shipping-changes`).
 - **No secret in the repository or in the harness.** A harness that holds a key does not build. The
   signing key lives only in the secrets of GitHub Actions. The model's key may live there too, in a
-  private copy: its apps are then built with the key inside, and those of a public repository never
-  are. Every other key is typed into the app and stays on that phone.
+  private copy: its releases are then built with the key inside, and those of a public repository
+  never are. Every other key is typed into the app and stays on that phone.
 - **A passing question is never written to disk.** Only what the owner would want known next month is
   kept: people, dates, preferences, reminders. The conversation itself lives in memory and is dropped.
 - **Nothing personal or local is written into the code**: not a name, a language, a city, a model or a
-  service. It goes into `harness/`, where the owner of a copy changes it without touching code.
+  service. It goes into `harness/`, where the owner of a copy changes it without touching code. The
+  code knows how to speak to the services of `ModelService`; which one is asked, the harness says.
 - **The harness is a contract.** Copies pull this repository's changes into their own harness: a field
   is added with a default and never renamed or removed without a word in the README.
 - Commit messages are **one line**, no body, and never mention an assistant or co-authorship.
