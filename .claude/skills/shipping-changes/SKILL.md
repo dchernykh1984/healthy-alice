@@ -29,11 +29,11 @@ Every feature gets review cycles. When the maintainer asks for a feature, the fi
 for whatever of these they have not said: the most cycles, how long one agent reviews, how many
 independent agents a cycle takes, and when the series stops. "By default" means:
 
-- five cycles at most;
+- ten cycles at most;
 - each cycle one independent agent, reviewing for about ten minutes;
 - the series stops when its last finished cycle found nothing above Low and three Low or fewer:
   those are fixed, the pipeline driven green, the series reported;
-- five cycles that do not get there stop all the same, with a report: the next step is the
+- ten cycles that do not get there stop all the same, with a report: the next step is the
   maintainer's.
 
 ### The exit
