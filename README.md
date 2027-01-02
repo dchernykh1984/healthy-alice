@@ -36,8 +36,8 @@ Back up the folder it names.
 **3. Describe your assistant** in `harness/`: see [what each file does](harness/README.md). Editing in the
 browser is enough.
 
-**4. Build it.** Every change on `main` becomes a release by itself in a few minutes. Start the first one by
-hand:
+**4. Build it.** Every change on `main` becomes a release by itself in a few minutes, and so does the one you made in
+step 3. If you have made none yet, start the first release by hand:
 
 ```bash
 gh workflow run release.yml --repo <you>/my-alice
