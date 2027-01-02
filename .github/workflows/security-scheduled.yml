@@ -15,4 +15,4 @@ jobs:
   osv-scan:
     # Code scanning is free for public repositories only: in a private copy this could do nothing but fail.
     if: github.repository == 'dchernykh1984/healthy-alice'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.1
