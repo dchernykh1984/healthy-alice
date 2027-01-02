@@ -96,7 +96,13 @@ private fun Key(
     title: String,
 ) {
     var typed by remember { mutableStateOf("") }
-    var isKept by remember { mutableStateOf(secrets.has(name)) }
+    var isKept by remember { mutableStateOf(secrets.isTyped(name)) }
+    val state =
+        when {
+            isKept -> R.string.key_is_kept
+            secrets.has(name) -> R.string.key_is_built_in
+            else -> R.string.key_is_missing
+        }
     val focus = LocalFocusManager.current
 
     fun keep(value: String?) {
@@ -112,7 +118,7 @@ private fun Key(
         onValueChange = { typed = it },
         modifier = Modifier.fillMaxWidth(),
         label = { Text(title) },
-        supportingText = { Text(stringResource(if (isKept) R.string.key_is_kept else R.string.key_is_missing)) },
+        supportingText = { Text(stringResource(state)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

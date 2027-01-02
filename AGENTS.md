@@ -22,9 +22,10 @@ language model what to do; a Wear OS watch is a microphone and a loudspeaker for
   before anything else (`shipping-changes`).
 - **Every pull request shows its review.** The table of its cycles stands in its body from the day it
   is opened, in each one of a stack, and grows by a row after every cycle (`shipping-changes`).
-- **No secret in the repository, in the harness or in the app file.** The model's key and every other
-  key are typed into the app and stay on that phone; the signing key lives only in the secrets of
-  GitHub Actions. A harness that holds a key does not build.
+- **No secret in the repository or in the harness.** A harness that holds a key does not build. The
+  signing key lives only in the secrets of GitHub Actions. The model's key may live there too, in a
+  private copy: its apps are then built with the key inside, and those of a public repository never
+  are. Every other key is typed into the app and stays on that phone.
 - **A passing question is never written to disk.** Only what the owner would want known next month is
   kept: people, dates, preferences, reminders. The conversation itself lives in memory and is dropped.
 - **Nothing personal or local is written into the code**: not a name, a language, a city, a model or a

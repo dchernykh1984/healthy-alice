@@ -60,7 +60,9 @@ class AssistantApp :
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     val settings by lazy { PhoneSettings(this) }
-    val secrets by lazy { SecretStore(this) }
+    val secrets by lazy {
+        SecretStore(this, mapOf(SecretStore.MODEL to BuildConfig.LLM_API_KEY).filterValues { it.isNotEmpty() })
+    }
     val http = PlatformHttp()
     val speechModel by lazy { SpeechModelFolder(File(noBackupFilesDir, "speech"), harness.settings.speech, http) }
 

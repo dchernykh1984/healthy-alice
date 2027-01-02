@@ -58,10 +58,11 @@
     <string name="microphone_watch_about">Часы, когда их коснулись</string>
     <string name="watch_speaks">На вопросы с часов отвечают часы</string>
     <string name="keys">Ключи</string>
-    <string name="keys_about">Хранятся только на этом телефоне, в зашифрованном виде, и больше не показываются.</string>
+    <string name="keys_about">Введённое здесь хранится только на этом телефоне, в зашифрованном виде, и больше не показывается.</string>
     <string name="key_model">Языковая модель</string>
     <string name="key_updates">Токен GitHub для обновлений из приватного репозитория</string>
     <string name="key_is_kept">Сохранён. Чтобы заменить, введите другой</string>
+    <string name="key_is_built_in">Пришёл вместе с приложением. Чтобы заменить, введите другой</string>
     <string name="key_is_missing">Ещё не введён</string>
     <string name="save">Сохранить</string>
     <string name="forget">Забыть</string>

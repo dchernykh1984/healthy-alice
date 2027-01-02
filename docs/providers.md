@@ -55,7 +55,8 @@ everyday commands to the one you picked before you settle on it.
 1. Make an account at [platform.deepseek.com](https://platform.deepseek.com) and top it up. It is paid in advance,
    so what lies there is the most that a leaked key can cost you.
 2. Make an API key for this app alone: it can then be revoked without touching anything else.
-3. Type it into the app: **Settings, Keys, Language model**.
+3. Hand it to your copy, which is step 3 of [the guide](../README.md#your-own-copy), or type it into the app:
+   **Settings, Keys, Language model**. The key of any other service goes to the same place.
 
 ### Through OpenRouter
 

@@ -46,6 +46,21 @@ class SecretStoreTest {
     }
 
     @Test
+    fun aTypedKeyGoesBeforeTheOneThatCameWithTheApp() {
+        val store = SecretStore(context, mapOf(SecretStore.MODEL to "built in"))
+        assertEquals("built in", store.read(SecretStore.MODEL))
+        assertTrue(store.has(SecretStore.MODEL))
+        assertFalse(store.isTyped(SecretStore.MODEL))
+        assertNull(store.read(SecretStore.ofTool(SecretStore.MODEL)))
+
+        store.write(SecretStore.MODEL, "typed")
+        assertEquals("typed", store.read(SecretStore.MODEL))
+
+        store.write(SecretStore.MODEL, null)
+        assertEquals("built in", store.read(SecretStore.MODEL))
+    }
+
+    @Test
     fun aForgottenKeyIsGone() {
         store.write("weather", "key")
 

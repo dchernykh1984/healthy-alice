@@ -14,20 +14,26 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The keys the owner typed in.
+ * The keys the owner typed in, and those that came with the app.
  *
- * Sealed with a key that never leaves the phone's own key store, so a copy of the app's files is worth nothing on
- * another device. They are left out of every backup, never sent to the watch and never shown again: the screen
- * only knows whether there is one.
+ * What is typed is sealed with a key that never leaves the phone's own key store, so a copy of the app's files is
+ * worth nothing on another device. It is left out of every backup, never sent to the watch and never shown again:
+ * the screen only knows whether there is one.
  */
 class SecretStore(
     context: Context,
+    /** What came with the app, by name. Whoever has the app file has these; a typed key goes before them. */
+    private val builtIn: Map<String, String> = emptyMap(),
 ) {
     private val sealed = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)
 
-    fun has(name: String) = sealed.contains(name)
+    fun has(name: String) = isTyped(name) || name in builtIn
 
-    fun read(name: String): String? {
+    fun isTyped(name: String) = sealed.contains(name)
+
+    fun read(name: String): String? = typed(name) ?: builtIn[name]
+
+    private fun typed(name: String): String? {
         val bytes = sealed.getString(name, null)?.let { Base64.decode(it, Base64.NO_WRAP) } ?: return null
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION)

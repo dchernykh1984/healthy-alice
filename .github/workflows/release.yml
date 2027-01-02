@@ -69,6 +69,9 @@ jobs:
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          # It ends up inside the app file. The apps of a public repository are anybody's to download, so those are
+          # built without it.
+          LLM_API_KEY: ${{ github.event.repository.private && secrets.LLM_API_KEY || '' }}
         run: ./gradlew :core:test testDebugUnitTest assembleRelease
 
       - name: Collect the apps

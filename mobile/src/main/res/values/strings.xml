@@ -60,10 +60,11 @@
     <string name="microphone_watch_about">The watch, when it is tapped</string>
     <string name="watch_speaks">Questions asked on the watch are answered by the watch</string>
     <string name="keys">Keys</string>
-    <string name="keys_about">They stay on this phone, encrypted, and are never shown again.</string>
+    <string name="keys_about">What you type here stays on this phone, encrypted, and is never shown again.</string>
     <string name="key_model">Language model</string>
     <string name="key_updates">GitHub token for updates from a private repository</string>
     <string name="key_is_kept">Kept. Type another to replace it</string>
+    <string name="key_is_built_in">Came with the app. Type another to replace it</string>
     <string name="key_is_missing">Not typed yet</string>
     <string name="save">Save</string>
     <string name="forget">Forget</string>
