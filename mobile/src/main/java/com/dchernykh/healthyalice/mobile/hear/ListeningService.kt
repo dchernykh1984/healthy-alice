@@ -42,6 +42,8 @@ class ListeningService : Service() {
         scope.launch { app.work.collect { goOn() } }
         scope.launch {
             combine(app.ears.hearing, app.player.playing, ::Pair).distinctUntilChanged().collect { (hearing, track) ->
+                val hears = hearing is Hearing.On && hearing.microphones.isNotEmpty()
+                if (hears) Notices.remove(this@ListeningService, Notices.TAP)
                 Notices.show(this@ListeningService, Notices.LISTENING, notification(hearing, track?.title))
             }
         }
@@ -76,7 +78,12 @@ class ListeningService : Service() {
         } else if (listening == null) {
             listening = scope.launch { app.ears.listen() }
         }
-        if (duty.asksForTap) Notices.askForTap(this) else Notices.remove(this, Notices.TAP)
+        when {
+            duty.asksForTap -> Notices.askForTap(this)
+            // While it listens, the notice goes with the first sound: Android 12 and 13 do not refuse the microphone,
+            // they silence it.
+            !duty.listens -> Notices.remove(this, Notices.TAP)
+        }
         isContent = duty.goesOn && !duty.asksForTap
         // Asked to start once more meanwhile, it does not stop, and looks again.
         if (!duty.goesOn && stopSelfResult(lastStart)) scope.cancel()
@@ -140,13 +147,12 @@ class ListeningService : Service() {
         /** It runs, and Android has allowed it all it asked for. */
         private var isContent = false
 
-        /** Does nothing when it runs and lacks nothing: whatever changes, it notices by itself. */
+        /** Even when it runs: a microphone Android has silenced gives sound again after a start from the screen. */
         fun start(app: AssistantApp) {
-            if (isContent) return
             try {
                 app.startForegroundService(Intent(app, ListeningService::class.java))
             } catch (_: ForegroundServiceStartNotAllowedException) {
-                if (app.settings.choices.value.hearsRoom) Notices.askForTap(app)
+                if (!isContent && app.settings.choices.value.hearsRoom) Notices.askForTap(app)
             }
         }
     }
