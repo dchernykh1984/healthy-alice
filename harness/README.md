@@ -9,8 +9,8 @@ the build, and its log under **Actions** names the file and what is wrong in it.
 
 | Field | What it is |
 | --- | --- |
-| `name` | What the assistant answers to, as you say it aloud |
-| `alsoHeardAs` | Other ways the speech recogniser may write the name down, if it mishears it |
+| `name` | What the assistant answers to, as you say it aloud. Speech recognition writes down only the words it knows, and a rare name is not among them: `alsoHeardAs` helps then |
+| `alsoHeardAs` | What speech recognition writes instead of the name. If the assistant does not answer to its name, call it with the phone's assistant button or on the watch, say the name alone, and copy here what the screen shows |
 | `language` | The assistant's voice, as a tag: `ru-RU`, `en-US`, `kk-KZ` |
 | `stopWords` | Said after the name, each of these silences the assistant at once |
 | `speech` | The neural network that recognises speech on the phone: the address and the SHA-256 of a model from [alphacephei.com/vosk/models](https://alphacephei.com/vosk/models). Take a `small` one, they are made for phones |
