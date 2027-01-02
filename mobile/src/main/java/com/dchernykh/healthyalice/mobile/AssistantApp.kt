@@ -78,6 +78,12 @@ class AssistantApp : Application() {
     val updater by lazy { Updater(this) }
     val player: Player by lazy { Player(this) { session.announce(spoken(R.string.nothing_plays)) } }
 
+    /** Whether there is something to hear and something to play: now, and each time that changes. */
+    val work by lazy {
+        combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
+            .distinctUntilChanged()
+    }
+
     private val language by lazy { Locale.forLanguageTag(harness.settings.language) }
 
     val attention get() = Attention(harness.settings.alsoHeardAs + harness.settings.name, harness.settings.stopWords)
@@ -99,22 +105,15 @@ class AssistantApp : Application() {
         reminders.setAlarm(memory.memory)
         UpdateWorker.schedule(this)
         scope.launch {
-            combine(settings.choices, player.playing) { choices, track -> choices.hearsRoom to (track != null) }
-                .distinctUntilChanged()
-                // What was so before is for the screen and for [PhoneAssistant] to go on with: an app that Android
-                // woke up for an alarm is not allowed to listen.
-                .drop(1)
-                .collect { keepRunning() }
+            // What was so before is for the screen and for [PhoneAssistant] to go on with: an app that Android woke up
+            // for an alarm is not allowed to listen.
+            work.drop(1).collect { keepRunning() }
         }
     }
 
-    /** Runs the service that listens and plays for as long as there is something to hear or to play. */
+    /** Runs the service that listens and plays when there is something to hear or to play. It ends by itself. */
     fun keepRunning() {
-        if (settings.choices.value.hearsRoom || player.playing.value != null) {
-            ListeningService.start(this)
-        } else {
-            ListeningService.stop(this)
-        }
+        if (settings.choices.value.hearsRoom || player.isOn) ListeningService.start(this)
     }
 
     /** A text the assistant says by itself, in the language of the assistant and not of the phone. */

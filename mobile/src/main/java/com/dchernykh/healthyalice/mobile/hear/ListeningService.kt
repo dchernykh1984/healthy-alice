@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
+import com.dchernykh.healthyalice.core.talk.dutyOf
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.Notices
 import com.dchernykh.healthyalice.mobile.R
@@ -20,12 +21,10 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Keeps the app alive while it listens or plays, with the notification Android demands for it.
+ * Keeps the app alive while it listens or plays, with the notification Android demands for it. Ends by itself.
  *
  * Android lets an app begin to listen only while the owner looks at it, unless it is the phone's chosen assistant.
  * So after a restart or an update an app that is not falls deaf, and a notification asks for a tap.
@@ -34,19 +33,13 @@ class ListeningService : Service() {
     private val scope: CoroutineScope = MainScope()
     private val app get() = application as AssistantApp
     private var listening: Job? = null
+    private var lastStart = 0
 
     override fun onBind(intent: Intent?) = null
 
     override fun onCreate() {
         super.onCreate()
-        isRunning = true
-        scope.launch {
-            app.settings.choices
-                .map { it.hearsRoom }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect { goOn() }
-        }
+        scope.launch { app.work.collect { goOn() } }
         scope.launch {
             combine(app.ears.hearing, app.player.playing, ::Pair).distinctUntilChanged().collect { (hearing, track) ->
                 Notices.show(this@ListeningService, Notices.LISTENING, notification(hearing, track?.title))
@@ -59,6 +52,7 @@ class ListeningService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        lastStart = startId
         when (intent?.action) {
             STOP -> app.session.stop()
             TURN_OFF -> app.settings.change { it.copy(listening = false) }
@@ -67,7 +61,7 @@ class ListeningService : Service() {
     }
 
     override fun onDestroy() {
-        isRunning = false
+        isContent = false
         scope.cancel()
         // One shown before Android refused the service would stay for good.
         Notices.remove(this, Notices.LISTENING)
@@ -75,25 +69,25 @@ class ListeningService : Service() {
     }
 
     private fun goOn(): Boolean {
-        val listens = app.settings.choices.value.hearsRoom && mayRecord(this)
-        if (!goForeground(listens)) {
-            // Android has started this again behind the owner's back, and keeps the microphone to itself.
-            Notices.askForTap(this)
-            stopSelf()
-            return false
-        }
-        if (!listens) {
+        val duty = dutyOf(app.settings.choices.value.hearsRoom, app.player.isOn, ::comeForward)
+        if (!duty.listens) {
             listening?.cancel()
             listening = null
         } else if (listening == null) {
-            Notices.remove(this, Notices.TAP)
             listening = scope.launch { app.ears.listen() }
         }
-        return true
+        if (duty.asksForTap) Notices.askForTap(this) else Notices.remove(this, Notices.TAP)
+        isContent = duty.goesOn && !duty.asksForTap
+        // Asked to start once more meanwhile, it does not stop, and looks again.
+        if (!duty.goesOn && stopSelfResult(lastStart)) scope.cancel()
+        return duty.goesOn
     }
 
-    /** False when Android does not let the app listen now. */
-    private fun goForeground(listens: Boolean): Boolean {
+    /** False when Android does not let the app do it now. */
+    private fun comeForward(listens: Boolean): Boolean {
+        // Asked once more in the background, Android would refuse what it has allowed.
+        if (listens && listening != null) return true
+        if (listens && !mayRecord(this)) return false
         val playing = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         val notification =
             notification(
@@ -143,20 +137,17 @@ class ListeningService : Service() {
         fun mayRecord(context: Context) =
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-        private var isRunning = false
+        /** It runs, and Android has allowed it all it asked for. */
+        private var isContent = false
 
-        /** Does nothing when it runs: whatever changes, it notices by itself. */
-        fun start(context: Context) {
-            if (isRunning) return
+        /** Does nothing when it runs and lacks nothing: whatever changes, it notices by itself. */
+        fun start(app: AssistantApp) {
+            if (isContent) return
             try {
-                context.startForegroundService(Intent(context, ListeningService::class.java))
+                app.startForegroundService(Intent(app, ListeningService::class.java))
             } catch (_: ForegroundServiceStartNotAllowedException) {
-                Notices.askForTap(context)
+                if (app.settings.choices.value.hearsRoom) Notices.askForTap(app)
             }
-        }
-
-        fun stop(context: Context) {
-            context.stopService(Intent(context, ListeningService::class.java))
         }
     }
 }
