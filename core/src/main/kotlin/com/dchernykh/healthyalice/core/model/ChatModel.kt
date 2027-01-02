@@ -1,6 +1,7 @@
 package com.dchernykh.healthyalice.core.model
 
 import com.dchernykh.healthyalice.core.harness.LanguageModel
+import com.dchernykh.healthyalice.core.harness.without
 import com.dchernykh.healthyalice.core.net.Http
 import com.dchernykh.healthyalice.core.net.HttpAnswer
 import com.dchernykh.healthyalice.core.net.HttpRequest
@@ -55,8 +56,7 @@ class ChatModel(
     ): ModelAnswer {
         val key = usableKey()
         val answer = ask(body(messages, tools).toString(), key)
-        // A service may repeat the key it refuses.
-        val shown = answer.body.replace(key, "***").take(SHOWN_CHARS)
+        val shown = answer.body.without(listOf(key)).take(SHOWN_CHARS)
         troubleOf(answer.status)?.let { throw ModelException(it, "${answer.status} $shown") }
         return try {
             parse(answer.body)
