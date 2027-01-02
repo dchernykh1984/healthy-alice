@@ -3,9 +3,9 @@ package com.dchernykh.healthyalice.mobile.watch
 import com.dchernykh.healthyalice.core.talk.Heard
 import com.dchernykh.healthyalice.core.talk.Speaker
 import com.dchernykh.healthyalice.core.watch.Frame
+import com.dchernykh.healthyalice.core.watch.FrameWriter
 import com.dchernykh.healthyalice.core.watch.WatchLink
 import com.dchernykh.healthyalice.core.watch.readSamples
-import com.dchernykh.healthyalice.core.watch.write
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
 import com.dchernykh.healthyalice.mobile.hear.Words
@@ -16,7 +16,6 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -26,7 +25,6 @@ import org.vosk.Model
 import org.vosk.Recognizer
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
 
 /** The phone's end of a question asked on the watch. */
 class WatchListener : WearableListenerService() {
@@ -39,7 +37,11 @@ class WatchListener : WearableListenerService() {
         runBlocking {
             try {
                 val sound = channels.getInputStream(channel).await()
-                channels.getOutputStream(channel).await().use { out -> answer(sound, out) }
+                channels.getOutputStream(channel).await().use { out ->
+                    val watch = FrameWriter(out, app.scope)
+                    answer(sound, watch)
+                    if (!watch.finish()) channels.close(channel).await()
+                }
             } catch (_: IOException) {
                 // The watch went out of reach, or its owner changed their mind.
             } catch (_: ApiException) {
@@ -50,27 +52,27 @@ class WatchListener : WearableListenerService() {
 
     private suspend fun answer(
         sound: InputStream,
-        out: OutputStream,
+        watch: FrameWriter,
     ) {
         if (Microphone.WATCH !in app.settings.choices.value.microphones) {
-            out.write(Frame.Failed(app.spoken(R.string.watch_not_allowed)))
+            watch.write(Frame.Failed(app.spoken(R.string.watch_not_allowed)))
             return
         }
         val model =
             try {
                 app.ears.model()
             } catch (_: IOException) {
-                out.write(Frame.Failed(app.spoken(R.string.no_recognition)))
+                watch.write(Frame.Failed(app.spoken(R.string.no_recognition)))
                 return
             }
         val phrase = recognise(sound, model)
         when (val heard = app.attention.hearAddressed(phrase)) {
-            Heard.NotForMe, Heard.Called -> out.write(Frame.Failed(app.spoken(R.string.nothing_heard)))
+            Heard.NotForMe, Heard.Called -> watch.write(Frame.Failed(app.spoken(R.string.nothing_heard)))
             Heard.Stop -> withContext(Dispatchers.Main) { app.session.stop() }
-            is Heard.Command -> {
-                out.write(Frame.Heard(phrase))
-                withContext(Dispatchers.Main) { app.session.ask(heard.text, WatchSpeaker(out)).join() }
-            }
+            is Heard.Command ->
+                if (watch.write(Frame.Heard(phrase))) {
+                    withContext(Dispatchers.Main) { app.session.ask(heard.text, WatchSpeaker(watch)).join() }
+                }
         }
     }
 
@@ -91,12 +93,12 @@ class WatchListener : WearableListenerService() {
         }
 
     private inner class WatchSpeaker(
-        private val out: OutputStream,
+        private val watch: FrameWriter,
     ) : Speaker {
         override suspend fun say(text: String) {
-            val isThere = withContext(Dispatchers.IO) { send(Frame.Answer(text)) }
             when {
-                !isThere -> Unit
+                // The watch is gone. The answer was for its owner, and nobody else is to hear it.
+                !watch.write(Frame.Answer(text)) -> Unit
                 !app.settings.choices.value.watchSpeaks -> app.voice.say(text)
                 else -> synthesize(text)
             }
@@ -109,18 +111,9 @@ class WatchListener : WearableListenerService() {
         private suspend fun synthesize(text: String) =
             coroutineScope {
                 val sounds = Channel<Frame.Sound>(Channel.UNLIMITED)
-                launch(Dispatchers.IO) { sounds.consumeEach(::send) }
+                launch { for (sound in sounds) if (!watch.write(sound)) break }
                 app.voice.synthesize(text) { rate, samples -> sounds.trySend(Frame.Sound(rate, samples)) }
                 sounds.close()
-            }
-
-        /** False when the watch is gone: the answer was for its owner, and nobody else is to hear it. */
-        private fun send(frame: Frame): Boolean =
-            try {
-                out.write(frame)
-                true
-            } catch (_: IOException) {
-                false
             }
     }
 }
