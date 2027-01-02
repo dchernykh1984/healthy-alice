@@ -35,7 +35,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4.39.5
+        uses: github/codeql-action/init@v4.39.7
         with:
           languages: java-kotlin
           # Kotlin needs a real compile to extract source; autobuild does not reliably trace an
@@ -45,6 +45,6 @@ jobs:
         # A build cache hit would extract no source and leave a silently empty analysis.
         run: ./gradlew --no-daemon --no-build-cache :mobile:compileDebugKotlin :wear:compileDebugKotlin
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@v4.39.5
+        uses: github/codeql-action/analyze@v4.39.7
         with:
           category: "/language:java-kotlin"
