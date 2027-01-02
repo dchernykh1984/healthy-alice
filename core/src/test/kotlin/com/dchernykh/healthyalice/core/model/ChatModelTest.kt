@@ -91,9 +91,9 @@ class ChatModelTest {
 
     @Test
     fun theKeyIsInNoErrorAnyoneCouldReadOverAShoulder() {
-        for (answer in listOf(HttpAnswer(401, "bad key k-secret"), HttpAnswer(200, "Bearer k-secret is no JSON"))) {
-            val trouble = trouble(answer)
-            assertFalse("k-secret" in trouble.message.orEmpty() + trouble.details, answer.body)
+        for (answer in listOf(HttpAnswer(401, "bad key k\\/secret"), HttpAnswer(200, "Bearer k/secret is no JSON"))) {
+            val trouble = trouble(answer, key = "k/secret")
+            assertFalse("secret" in trouble.message.orEmpty() + trouble.details, answer.body)
         }
     }
 }

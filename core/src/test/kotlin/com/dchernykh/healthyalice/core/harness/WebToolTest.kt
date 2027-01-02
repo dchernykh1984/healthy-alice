@@ -167,6 +167,18 @@ class WebToolTest {
     }
 
     @Test
+    fun aKeyIsHiddenHoweverTheServiceWritesIt() {
+        val key = "a/b+c=\"&\\1"
+        val inJson = listOf("a/b+c=\\\"&\\\\1", "a\\/b+c=\\\"&\\\\1", "a\\u002Fb\\u002bc\\u003d\\u0022\\u0026\\u005c1")
+        val inAddress = listOf("a%2Fb%2Bc%3D%22%26%5C1", "a%2fb%2bc%3d%22%26%5c1", "a/b%2Bc=%22&%5C1")
+
+        for (written in inJson + inAddress + key) {
+            assertEquals("Key *** is refused", "Key $written is refused".without(listOf(key)), written)
+        }
+        assertEquals("Key a/b is refused", "Key a/b is refused".without(listOf(key)))
+    }
+
+    @Test
     fun nothingFoundLeavesTheMusicAsItWas() {
         val before = listOf(Track("Old", "https://example.com/old"))
         music.play(before, continues = true)

@@ -90,14 +90,11 @@ class WebTool(
                 .withSecrets { encoded(keys.getValue(it)) }
         val headers = settings.headers.mapValues { (_, value) -> value.withSecrets(keys::getValue) }
         val answer = http.ask(HttpRequest(url, headers))
-
-        // A service may repeat the key it was asked with, and the language model has no business with it.
-        fun told(text: String) =
-            keys.values.fold(text) { told, key -> told.replace(key, HIDDEN).replace(encoded(key), HIDDEN) }
+        val body = answer.body.without(keys.values).take(MAX_CHARS)
         return when {
-            !answer.isSuccess -> "Not done: the service answered ${answer.status}. ${told(answer.body).take(MAX_CHARS)}"
-            settings.play == null -> told(answer.body).take(MAX_CHARS)
-            else -> told(play(settings.play, answer.body, keys::getValue))
+            !answer.isSuccess -> "Not done: the service answered ${answer.status}. $body"
+            settings.play == null -> body
+            else -> play(settings.play, answer.body, keys::getValue).without(keys.values)
         }
     }
 
@@ -126,9 +123,21 @@ class WebTool(
     private companion object {
         /** The model reads every character of the answer, and the owner pays for it. */
         const val MAX_CHARS = 12_000
-        const val HIDDEN = "***"
     }
 }
 
 // A form writes a space as "+", which in a path is a plus.
 internal fun encoded(text: String) = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
+
+/**
+ * A service may repeat a key it was asked with, and the key is nobody else's business: not the language model's, and
+ * not that of whoever looks over the owner's shoulder.
+ */
+internal fun String.without(keys: Collection<String>) =
+    keys.fold(this) { text, key -> text.replace(Regex(key.map(::inAnyForm).joinToString("")), "***") }
+
+/** As it is, as JSON writes it, with a backslash or as a number, and as an address does. */
+private fun inAnyForm(letter: Char): String {
+    val numbers = listOf("\\u%04x".format(letter.code), encoded("$letter")).joinToString("|", transform = Regex::escape)
+    return "(?:\\\\?${Regex.escape("$letter")}|(?i:$numbers))"
+}
