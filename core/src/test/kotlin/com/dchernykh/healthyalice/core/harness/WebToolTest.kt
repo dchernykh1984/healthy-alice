@@ -214,6 +214,24 @@ class WebToolTest {
     }
 
     @Test
+    fun aKeyIsRefusedWhereverItIsWrittenAndWhatOnlySoundsLikeOneIsNot() {
+        val places =
+            listOf<(String) -> WebToolSettings>(
+                { songs.copy(url = "https://example.com/search?q={wish}&$it") },
+                { songs.copy(play = songs.play?.copy(sound = "https://example.com/?id={id}&$it")) },
+            )
+
+        for (written in places) {
+            for (field in listOf("key=abc", "apikey=abc", "app_id=abc", "auth=abc", "my_token=abc", "key=a{wish}")) {
+                assertContains(written(field).problem().orEmpty(), "{secret:NAME}", message = field)
+            }
+            for (field in listOf("author=andersen", "keywords=cats", "key={wish}", "key={secret:x}")) {
+                assertNull(written(field).problem(), field)
+            }
+        }
+    }
+
+    @Test
     fun aToolThatWouldNotWorkOrWouldGiveAKeyAwayIsRefused() {
         fun refusal(broken: WebToolSettings) = assertNotNull(broken.problem(), broken.toString())
 
