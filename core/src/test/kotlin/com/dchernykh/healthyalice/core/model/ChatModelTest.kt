@@ -64,6 +64,13 @@ class ChatModelTest {
     }
 
     @Test
+    fun theEmptyLinesOfAServiceUnderLoadAreNoPartOfItsAnswer() {
+        val late = says("Hello").let { it.copy(body = "\n\n\n" + it.body) }
+
+        assertEquals("Hello", ChatModel(settings, ScriptedService(late)) { "k" }.answer(emptyList(), emptyList()).text)
+    }
+
+    @Test
     fun eachTroubleIsToldApartForTheOwnerCanDoSomethingAboutEach() {
         val fine = says("Hello")
         assertEquals(ModelTrouble.NOT_CHOSEN, trouble(fine, LanguageModel()).trouble)
