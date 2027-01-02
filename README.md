@@ -42,6 +42,9 @@ asks for the key and does not show it:
 gh secret set LLM_API_KEY --repo <you>/my-alice
 ```
 
+Git Bash on Windows cannot ask for it. Use the page of your copy there: **Settings, Secrets and variables, Actions, New
+repository secret**.
+
 The key is then inside every app your copy builds, so **give the app file to nobody and never make the copy public**. A
 key typed into the app's **Settings** goes before it: that is the quickest way to replace it, and all you need if you
 would rather leave this step out. A secret you set again reaches the phone with the next change on `main`.
