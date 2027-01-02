@@ -34,34 +34,48 @@ scripts/signing-key.sh
 
 Back up the folder it names.
 
-**3. Give it the key of its language model.** The assistant thinks with DeepSeek: make an account at
-[platform.deepseek.com](https://platform.deepseek.com), top it up, make an API key and hand it to your copy. The command
-asks for the key and does not show it:
+**3. Choose its language model.** The app knows three services. Make an account with one of them, top it up and make an
+API key:
+
+| `LLM_SERVICE` | `LLM_MODEL` to begin with | Where its keys are made |
+| --- | --- | --- |
+| `deepseek` | `deepseek-flash` | [platform.deepseek.com](https://platform.deepseek.com) |
+| `claude` | `claude-haiku-5-5` | [platform.claude.com](https://platform.claude.com/keys/api-keys) |
+| `openai` | `gpt-6-luna` | [platform.openai.com](https://platform.openai.com/api-keys) |
+
+Then tell your copy. The last command asks for the key and does not show it:
 
 ```bash
+gh variable set LLM_SERVICE --repo <you>/my-alice --body deepseek
+gh variable set LLM_MODEL --repo <you>/my-alice --body deepseek-flash
 gh secret set LLM_API_KEY --repo <you>/my-alice
 ```
 
-Git Bash on Windows cannot ask for it. Use the page of your copy there: **Settings, Secrets and variables, Actions, New
-repository secret**.
+Git Bash on Windows cannot ask for it. Use the page of your copy there: **Settings, Secrets and variables, Actions**. The
+key is a secret; the other two are variables, and work as secrets too.
+
+[How the three differ](docs/providers.md), what else can be set, and how to ask a service that is none of them.
 
 The key is then inside every app your copy builds, so **give the app file to nobody and never make the copy public**. A
 key typed into the app's **Settings** goes before it: that is the quickest way to replace it, and all you need if you
-would rather leave this step out. A secret you set again reaches the phone with the next change on `main`.
+would rather leave the key out here.
 
 **The services would rather have it typed.** DeepSeek's
 [terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) say not to expose a key in
 client-side code (2.2) and let it close an account that breaks them (7.2); OpenAI advises
-[never to put one into a mobile app](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety). Your app
-is for you alone, but whether that is exposing is theirs to judge.
+[never to put one into a mobile app](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+Your app is for you alone, but whether that is exposing is theirs to judge.
 
-DeepSeek keeps what you say to it. [Here is what that means](docs/providers.md), and which other models there are.
+DeepSeek keeps what you say to it: [here is what that means](docs/providers.md).
+
+**What you change here later** reaches the phone with the next release. GitHub starts none for it, so start one by hand,
+as in step 5.
 
 **4. Describe your assistant** in `harness/`: see [what each file does](harness/README.md). Editing in the
 browser is enough.
 
 **5. Build it.** Every change on `main` becomes a release by itself in a few minutes, and so does the one you made in
-step 4. If you have made none yet, start the first release by hand:
+step 4. If you have made none yet, or have changed what you set in step 3, start a release by hand:
 
 ```bash
 gh workflow run release.yml --repo <you>/my-alice

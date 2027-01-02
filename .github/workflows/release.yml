@@ -59,6 +59,28 @@ jobs:
           last=$(gh release list --limit 100 --json tagName --jq 'map(.tagName | ltrimstr("v") | tonumber?) | max // 0')
           echo "VERSION_NUMBER=$((commits > last ? commits : last + 1))" >> "$GITHUB_ENV"
 
+      # These go before what the harness says, and the tests below check what comes out. A public repository takes its
+      # variables only: anybody can read the harness out of an app.
+      - name: Take the language model from the repository's settings
+        env:
+          LLM_SERVICE: ${{ vars.LLM_SERVICE || github.event.repository.private && secrets.LLM_SERVICE || '' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || github.event.repository.private && secrets.LLM_MODEL || '' }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || github.event.repository.private && secrets.LLM_BASE_URL || '' }}
+          LLM_EXTRA: ${{ vars.LLM_EXTRA || github.event.repository.private && secrets.LLM_EXTRA || '' }}
+        run: |
+          if [ -n "$LLM_SERVICE$LLM_BASE_URL" ] && [ -z "$LLM_MODEL" ]; then
+            echo "::error::Another service has other models: set LLM_MODEL as well."
+            exit 1
+          fi
+          # What the harness says of one service is nothing to another.
+          jq 'def given(name): $ENV[name] | gsub("^\\s+|\\s+$"; "");
+            .model = (if given("LLM_SERVICE") + given("LLM_BASE_URL") == "" then .model else {} end)
+              + ({service: given("LLM_SERVICE"), name: given("LLM_MODEL"), baseUrl: given("LLM_BASE_URL")}
+                | map_values(select(. != "")))
+              + (given("LLM_EXTRA") | if . == "" then {} else {extra: fromjson} end)
+          ' harness/harness.json > "$RUNNER_TEMP/harness.json"
+          mv "$RUNNER_TEMP/harness.json" harness/harness.json
+
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
