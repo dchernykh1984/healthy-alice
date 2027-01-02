@@ -41,6 +41,10 @@ class Watches(
             emptyMap()
         }
 
+    /**
+     * shortcut: waits for the watch for as long as it takes. One that froze half way would put off every update until
+     * this app starts anew; give the write the patience of FrameWriter when that is seen on a real watch.
+     */
     private suspend fun send(
         file: File,
         watch: String,
