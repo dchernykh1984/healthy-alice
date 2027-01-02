@@ -5,6 +5,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
@@ -31,16 +32,21 @@ data class SpeechModel(
     val sha256: String,
 )
 
-/** The language model that is asked what to do, behind any service that speaks the chat-completions protocol. */
+/** The language model that is asked what to do, and the service that runs it. */
 @Serializable
 data class LanguageModel(
-    /** Up to and not including `/chat/completions`. Empty until the owner has chosen a service. */
-    val baseUrl: String = "",
+    /** One of [ModelService], in letters of any size. Any other that speaks the same protocol is named by [baseUrl]. */
+    val service: String = "",
     val name: String = "",
-    /** Sent with every request as it stands: what one service wants and another refuses. */
+    /** Up to and not including `/chat/completions`. Goes before the address the app knows for [service]. */
+    val baseUrl: String = "",
+    /** Sent with every request. A field goes before the same one of [ModelService.extra]; null takes that out. */
     val extra: JsonObject = JsonObject(emptyMap()),
 ) {
-    val isChosen get() = baseUrl.isNotBlank() && name.isNotBlank()
+    val knownService get() = ModelService.entries.firstOrNull { it.name.equals(service, ignoreCase = true) }
+    val address get() = baseUrl.ifBlank { knownService?.baseUrl.orEmpty() }.trimEnd('/')
+    val parameters get() = (knownService?.extra.orEmpty() + extra).filterValues { it !is JsonNull }
+    val isChosen get() = address.isNotEmpty() && name.isNotBlank()
 }
 
 /** Where the harness is read from: a folder in the tests, the app's assets on the phone. */
@@ -127,6 +133,11 @@ private fun HarnessSettings.problem(): String? =
             "\"stopWords\" needs a word that silences the assistant"
         !speech.url.startsWith("https://") || !speech.sha256.matches(sha256) ->
             "\"speech\" needs an https address and the file's SHA-256, 64 small letters and digits"
+        model.service.isNotEmpty() && model.knownService == null ->
+            "\"model.service\" is one of ${ModelService.entries.map { it.name.lowercase() }}; " +
+                "leave it out for any other, and give its address in \"model.baseUrl\""
+        model.address.isEmpty() != model.name.isBlank() ->
+            "\"model\" needs two things: a \"name\", and the \"service\" or the \"baseUrl\" to ask for it"
         model.baseUrl.isNotBlank() && !model.baseUrl.startsWith("https://") ->
             "\"model.baseUrl\" has to start with https://, for the key travels with every request"
         model.extra.keyField() != null ->

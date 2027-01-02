@@ -79,7 +79,7 @@ class ChatModel(
         body: String,
         key: String,
     ): HttpAnswer {
-        val url = settings.baseUrl.trimEnd('/') + "/chat/completions"
+        val url = settings.address + "/chat/completions"
         return try {
             http.ask(HttpRequest(url, mapOf("Authorization" to "Bearer $key"), body))
         } catch (e: IOException) {
@@ -116,7 +116,7 @@ class ChatModel(
         put("model", settings.name)
         put("messages", JsonArray(messages))
         if (tools.isNotEmpty()) put("tools", JsonArray(tools.map(::described)))
-        settings.extra.forEach { (name, value) -> put(name, value) }
+        settings.parameters.forEach { (name, value) -> put(name, value) }
     }
 
     private fun described(tool: Tool) =
