@@ -10,8 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
 import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
+import com.dchernykh.healthyalice.mobile.hear.ListeningService
 import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.update.Update
 
@@ -49,19 +48,24 @@ internal fun ToDo(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { looks++ }
     val canSpeak by app.voice.canSpeak.collectAsStateWithLifecycle()
     val update by app.updater.state.collectAsStateWithLifecycle()
+    val choices by app.settings.choices.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val askToNotify = rememberLauncherForActivityResult(RequestPermission()) { looks++ }
 
     val missing =
-        remember(looks, canSpeak, update) {
+        remember(looks, canSpeak, update, choices) {
             listOfNotNull(
                 Missing(R.string.todo_model).takeUnless { app.harness.settings.model.isChosen },
                 Missing(R.string.todo_model_key, R.string.type_key, onSettings)
                     .takeIf { app.harness.settings.model.isChosen && !app.secrets.has(SecretStore.MODEL) },
                 Missing(R.string.todo_voice, R.string.install_voice) { context.open(TTS_SETTINGS) }
                     .takeIf { canSpeak == false },
+                // Allowed once, and taken away since.
+                Missing(R.string.microphone_refused, R.string.allow) {
+                    context.open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, context.itself)
+                }.takeIf { choices.listening && !ListeningService.mayRecord(context) },
+                // Its settings, and not the question: Android does not put that one a third time.
                 Missing(R.string.todo_notifications, R.string.allow) {
-                    askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    context.open(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 }.takeUnless { context.mayNotify() },
                 Missing(R.string.todo_assistant, R.string.choose) { context.open(Settings.ACTION_VOICE_INPUT_SETTINGS) }
                     .takeUnless { PhoneAssistant.isChosen(context) },
@@ -106,7 +110,7 @@ private fun Context.open(
     settings: String,
     about: Uri? = null,
 ) = try {
-    startActivity(Intent(settings, about))
+    startActivity(Intent(settings, about).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 } catch (_: ActivityNotFoundException) {
     startActivity(Intent(Settings.ACTION_SETTINGS))
 }

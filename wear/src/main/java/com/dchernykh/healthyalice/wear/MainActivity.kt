@@ -38,7 +38,8 @@ class MainActivity : ComponentActivity() {
 
     // The rule is about activities with fragments, and there are none here.
     @SuppressLint("InvalidFragmentVersionForActivityResult")
-    private val permission = registerForActivityResult(RequestPermission()) { isAllowed -> if (isAllowed) ask() }
+    private val permission =
+        registerForActivityResult(RequestPermission()) { isAllowed -> if (isAllowed) ask() else question.refused() }
 
     private var asking: Job? = null
     private val isAsking get() = asking?.isActive == true

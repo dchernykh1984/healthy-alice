@@ -7,6 +7,7 @@
     <string name="thinking">Думаю…</string>
     <string name="quiet">Тихо</string>
 
+    <string name="microphone_refused">Без микрофона вас не слышно. Разрешите микрофон в настройках приложения на часах.</string>
     <string name="no_phone">Рядом нет телефона с помощником.</string>
     <string name="phone_lost">Телефон перестал отвечать. Попробуйте ещё раз.</string>
 </resources>
