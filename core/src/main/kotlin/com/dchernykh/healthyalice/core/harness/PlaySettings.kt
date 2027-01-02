@@ -29,11 +29,7 @@ data class PlaySettings(
         answer: String,
         secret: (String) -> String,
     ): List<Track> {
-        val way = list.split('.').filter { it.isNotEmpty() }
-        val found =
-            way.fold<String, JsonElement?>(
-                Json.parseToJsonElement(answer),
-            ) { at, name -> (at as? JsonObject)?.get(name) }
+        val found = Json.parseToJsonElement(answer).at(list)
         return (found as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { recording ->
             val title = filled(title, recording, secret)
             val sound = filled(sound, recording, secret)
@@ -49,19 +45,34 @@ data class PlaySettings(
         secret: (String) -> String,
     ): String? {
         val alone = field.matchEntire(template)
-        if (alone != null) return recording.text(alone.groupValues[2])
+        if (alone != null) return recording.field(alone.groupValues[2])
         var lacks = false
         val text =
             field.replace(template) { match ->
                 val (isSecret, name) = match.destructured
-                val value = if (isSecret.isEmpty()) recording.text(name) else secret(name)
+                val value = if (isSecret.isEmpty()) recording.field(name) else secret(name)
                 if (value == null) lacks = true
                 if (template.startsWith("https://")) encoded(value.orEmpty()) else value.orEmpty()
             }
         return text.takeUnless { lacks }
     }
 
+    internal fun strange(): String? =
+        list.strange("play.list")
+            ?: title.strange("play.title", ownField)
+            ?: sound.strange("play.sound", ownField, WebToolSettings.secret)
+
+    /** What [way] leads to: a dot goes from an object to what lies in it. */
+    private fun JsonElement.at(way: String): JsonElement? =
+        way.split('.').filter { it.isNotEmpty() }.fold<String, JsonElement?>(this) { at, name ->
+            (at as? JsonObject)?.get(name)
+        }
+
+    private fun JsonObject.field(way: String): String? =
+        (at(way.substringBeforeLast('.', "")) as? JsonObject)?.text(way.substringAfterLast('.'))
+
     private companion object {
-        val field = Regex("\\{(secret:)?([A-Za-z0-9_]+)\\}")
+        val field = Regex("\\{(secret:)?([^{}\"]+)\\}")
+        val ownField = Regex("\\{(?!secret:)[^{}\"]+\\}")
     }
 }

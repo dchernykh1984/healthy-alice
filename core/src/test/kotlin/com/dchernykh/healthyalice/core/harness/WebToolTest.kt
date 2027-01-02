@@ -232,6 +232,69 @@ class WebToolTest {
     }
 
     @Test
+    fun whatStandsInBracesIsFilledInOrTheToolIsRefused() {
+        val places =
+            mapOf<String, (String) -> WebToolSettings>(
+                "url" to { songs.copy(url = "https://example.com/search?q={wish}&x=$it") },
+                "headers" to { songs.copy(headers = mapOf("X-Any" to "a $it")) },
+                "play.list" to { songs.copy(play = songs.play?.copy(list = it)) },
+                "play.title" to { songs.copy(play = songs.play?.copy(title = "{artist}: $it")) },
+                "play.sound" to { songs.copy(play = songs.play?.copy(sound = "https://example.com/$it")) },
+            )
+        val field = setOf("play.title", "play.sound")
+        val key = setOf("url", "headers", "play.sound")
+        val known =
+            mapOf(
+                "{wish}" to field + "url",
+                "{Wish}" to field,
+                "{song-id}" to field,
+                "{files.mp3}" to field,
+                "{secret:x}" to key,
+                "{secret:open-weather.org}" to key,
+                "{secret:\u043f\u043e\u0433\u043e\u0434\u0430 1}" to key,
+                "{secret:}" to emptySet(),
+                "{}" to emptySet(),
+                // What a service itself wants in braces is sent as it is.
+                "{\"path\":\"/a\"}" to places.keys,
+            )
+
+        for ((braces, allowed) in known) {
+            for ((place, written) in places) {
+                val problem = written(braces).problem()
+                assertEquals(place !in allowed, problem != null, "$braces in $place: $problem")
+                if (problem != null) assertContains(problem, "\"$place\" holds {")
+            }
+        }
+    }
+
+    @Test
+    fun aKeyMayBeCalledAnything() {
+        val settings = weather.copy(url = "https://example.com/{city}?appid={secret:open-weather.org}")
+        val asksFor = mutableListOf<String>()
+
+        val tool =
+            WebTool(settings, { HttpAnswer(200, it.url) }, music) {
+                asksFor += it
+                "k"
+            }
+        tool.run(JsonObject(mapOf("city" to JsonPrimitive("Rio"))))
+
+        assertEquals(setOf("open-weather.org", "weather"), settings.secrets)
+        assertEquals(settings.secrets, asksFor.toSet())
+    }
+
+    @Test
+    fun whatLiesDeeperInARecordingIsFoundToo() {
+        val deeper = PlaySettings(list = "found", title = "{artist.name}", sound = "{files.hq-mp3}")
+        val fox = """{"artist":{"name":"Vixen"},"files":{"hq-mp3":"https://example.com/7.mp3"}}"""
+        val answer = """{"found":[$fox,{"artist":"x"}]}"""
+
+        assertContains(play(answer, deeper), "Vixen")
+
+        assertEquals(listOf(Track("Vixen", "https://example.com/7.mp3")), music.tracks)
+    }
+
+    @Test
     fun aToolThatWouldNotWorkOrWouldGiveAKeyAwayIsRefused() {
         fun refusal(broken: WebToolSettings) = assertNotNull(broken.problem(), broken.toString())
 
