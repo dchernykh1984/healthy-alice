@@ -48,9 +48,12 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import androidx.work.Configuration as WorkConfiguration
 
 /** Holds the parts of the assistant together. Each is made when it is first needed, and there is one of each. */
-class AssistantApp : Application() {
+class AssistantApp :
+    Application(),
+    WorkConfiguration.Provider {
     val harness: Harness by lazy { Harness.load(AssetFiles(assets)) }
 
     /** Who speaks when is decided on the main thread, one thing after another; the work itself is not done there. */
@@ -97,6 +100,15 @@ class AssistantApp : Application() {
     }
 
     val session: Session by lazy { Session(scope, attention, ::answer, voice, player, PhoneClock) }
+
+    /**
+     * What looks for a new version every day keeps a file of its own. On a full phone it would end the app instead.
+     *
+     * shortcut: a look that ends while there is no space at all still ends the app, once a day at most, on a thread of
+     * the library's own; give it an executor that lives through that when it is seen on a real phone.
+     */
+    override val workManagerConfiguration
+        get() = WorkConfiguration.Builder().setInitializationExceptionHandler { }.build()
 
     override fun onCreate() {
         super.onCreate()

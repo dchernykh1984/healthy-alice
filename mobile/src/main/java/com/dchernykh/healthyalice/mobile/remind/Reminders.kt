@@ -11,6 +11,7 @@ import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.Notices
 import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
 import com.dchernykh.healthyalice.mobile.hear.Hearing
+import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -54,8 +55,13 @@ class Reminders(
             // A phone that is not asked to listen is not asked to talk either.
             if (app.settings.choices.value.listening) app.session.announce(reminder.text)
         }
-        app.memory.change { it.afterRinging(due, now) }
-        setAlarm(app.memory.memory)
+        try {
+            app.memory.change { it.afterRinging(due, now) }
+        } catch (_: IOException) {
+            // The phone is full. What has rung stays due, and rings again when the app starts next.
+        }
+        // Kept or not, what has rung is not waited for: an alarm for a moment that has passed goes off at once.
+        setAlarm(app.memory.memory.afterRinging(due, now))
     }
 }
 

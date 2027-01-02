@@ -47,6 +47,7 @@
     <string name="reminders">Reminds</string>
     <string name="nothing_kept">Nothing yet. Say \u201cremember that\u2026\u201d or \u201cremind me\u2026\u201d</string>
     <string name="delete">Delete</string>
+    <string name="not_deleted">Not deleted. The phone may be out of space.</string>
     <string name="repeat_daily">every day</string>
     <string name="repeat_weekly">every week</string>
     <string name="repeat_monthly">every month</string>
