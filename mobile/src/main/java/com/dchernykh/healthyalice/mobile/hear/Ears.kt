@@ -65,6 +65,7 @@ class Ears(
     private val mutableHearing = MutableStateFlow<Hearing>(Hearing.Off)
     val hearing: StateFlow<Hearing> = mutableHearing.asStateFlow()
 
+    private val listening = Mutex()
     private val loading = Mutex()
     private var loaded: Model? = null
 
@@ -82,23 +83,24 @@ class Ears(
             }.also { loaded = it }
         }
 
-    /** Listens until cancelled. */
-    suspend fun listen() {
-        try {
-            coroutineScope {
-                val model = patientModel()
-                mutableHearing.value = Hearing.On(emptySet())
-                app.settings.choices
-                    .map { it.microphones - Microphone.WATCH }
-                    .distinctUntilChanged()
-                    .collectLatest { ticked ->
-                        coroutineScope { ticked.forEach { launch(Dispatchers.IO) { listenTo(it, model) } } }
-                    }
+    /** Listens until cancelled. Switched off and on again at once, it waits for the microphones to be let go first. */
+    suspend fun listen() =
+        listening.withLock {
+            try {
+                coroutineScope {
+                    val model = patientModel()
+                    mutableHearing.value = Hearing.On(emptySet())
+                    app.settings.choices
+                        .map { it.microphones - Microphone.WATCH }
+                        .distinctUntilChanged()
+                        .collectLatest { ticked ->
+                            coroutineScope { ticked.forEach { launch(Dispatchers.IO) { listenTo(it, model) } } }
+                        }
+                }
+            } finally {
+                mutableHearing.value = Hearing.Off
             }
-        } finally {
-            mutableHearing.value = Hearing.Off
         }
-    }
 
     private suspend fun patientModel(): Model {
         while (true) {
