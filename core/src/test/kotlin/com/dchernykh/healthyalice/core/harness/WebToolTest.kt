@@ -254,17 +254,49 @@ class WebToolTest {
                 "{secret:\u043f\u043e\u0433\u043e\u0434\u0430 1}" to key,
                 "{secret:}" to emptySet(),
                 "{}" to emptySet(),
+                // Slips of the hand.
+                "{ wish }" to emptySet(),
+                "{secret: x}" to emptySet(),
+                "{Secret:x}" to emptySet(),
+                "{wish" to emptySet(),
+                "{secret:x&y=" to emptySet(),
+                "wish}" to emptySet(),
+                "{secret:x{wish}}" to emptySet(),
                 // What a service itself wants in braces is sent as it is.
                 "{\"path\":\"/a\"}" to places.keys,
+                "{\"path\":{\"a\":1}}" to places.keys,
+                "{\"path\":\"{wish\"}" to emptySet(),
             )
 
         for ((braces, allowed) in known) {
             for ((place, written) in places) {
                 val problem = written(braces).problem()
                 assertEquals(place !in allowed, problem != null, "$braces in $place: $problem")
-                if (problem != null) assertContains(problem, "\"$place\" holds {")
+                if (problem != null) assertContains(problem, "\"$place\" holds ")
             }
         }
+    }
+
+    @Test
+    fun aSoundThatIsNoAddressOrAHeaderThatCannotBeSentIsRefused() {
+        fun sound(address: String) = songs.copy(play = songs.play?.copy(sound = address)).problem()
+        for (address in listOf("audio", "http://example.com/{id}", "//example.com/{id}", " https://example.com/{id}")) {
+            assertContains(sound(address).orEmpty(), "\"play.sound\"", message = address)
+        }
+        for (address in listOf("{audio}", "{folder}/{id}.mp3", "https://example.com/{id}")) {
+            assertNull(sound(address), address)
+        }
+
+        fun header(
+            name: String,
+            value: String,
+        ) = songs.copy(headers = mapOf(name to value)).problem()
+        // The first letter of both is Cyrillic.
+        assertContains(header("\u0425-Api-Key", "{secret:x}").orEmpty(), "\"headers\"")
+        assertContains(header("User-Agent", "\u0410lice/1.0").orEmpty(), "\"headers\"")
+        assertContains(header("X Any", "a").orEmpty(), "\"headers\"")
+        assertContains(header("", "a").orEmpty(), "\"headers\"")
+        assertNull(header("X-Any_1.0", "a, b; c=\"d\" {secret:\u043f\u043e\u0433\u043e\u0434\u0430}"))
     }
 
     @Test

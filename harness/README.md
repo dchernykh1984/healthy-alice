@@ -51,7 +51,7 @@ read, and what the model has to fill in. No code is needed.
 | `description` | What it does and when to use it, in your own language. The model knows nothing else about it |
 | `parameters` | What the model fills in: a name, in small Latin letters, digits and underscores, and what it means |
 | `url` | The address to read, `https://` only. `{place}` stands for the parameter called `place` |
-| `headers` | Anything the service wants besides, such as a key |
+| `headers` | Anything the service wants besides, such as a key. Latin letters, digits and signs only |
 | `play` | For music and stories: the answer is played rather than read |
 
 The model reads the answer and tells you what matters in it, so nearly any service that answers with JSON will do.
@@ -66,7 +66,7 @@ tool that somebody else wrote before you add it to yours.
 | --- | --- |
 | `list` | The way to the list of recordings, such as `response.songs`. Empty if the answer is the list itself |
 | `title` | What to call one of them, made of its fields: `{artist}, {name}`. A dot leads deeper: `{artist.name}` |
-| `sound` | The address of the sound: a field, or an address made of fields, such as `https://example.com/{id}.mp3` |
+| `sound` | The address of the sound, `https://` only: a field, such as `{audio}`, or an address made of fields, such as `https://example.com/{id}.mp3` |
 | `continues` | Whether the next one starts when one ends. `true` unless you say otherwise |
 | `live` | `true` for radio stations: they never end, so one that breaks off is opened again. `false` unless you say otherwise |
 

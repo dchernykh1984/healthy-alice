@@ -45,6 +45,8 @@ data class WebToolSettings(
             play != null && play.sound.contains(secret) && !namesItsHost(play.sound) ->
                 "the host in \"play.sound\" is fixed when a key is sent there"
             strange != null -> strange
+            !headers.all { canBeSent(it.key, it.value) } ->
+                "\"headers\" are Latin letters, digits and signs: nothing else can be sent in them"
             used != parameters.keys -> "\"url\" uses $used and \"parameters\" describes ${parameters.keys}"
             holdsKey() -> "write {secret:NAME} instead of the key itself: everything here is packed into the app"
             else -> null
@@ -54,7 +56,12 @@ data class WebToolSettings(
     private fun strange(): String? =
         url.strange("url", place, secret)
             ?: headers.values.firstNotNullOfOrNull { it.strange("headers", secret) }
-            ?: play?.strange()
+            ?: play?.problem()
+
+    private fun canBeSent(
+        header: String,
+        value: String,
+    ) = header.matches(headerName) && value.replace(secret, "").all { it in ' '..'~' }
 
     private fun namesItsHost(address: String) =
         address.startsWith("https://") &&
@@ -73,23 +80,31 @@ data class WebToolSettings(
 
     internal companion object {
         val place = Regex("\\{([a-z][a-z0-9_]*)\\}")
-        val secret = Regex("\\{secret:([^{}\"]+)\\}")
+        val secret = Regex("\\{secret:($NAME)\\}")
         private val filledIn = Regex("\\{[^{}]+\\}")
         private val toolName = Regex("[a-z][a-z0-9_]{0,63}")
+        private val headerName = Regex("[!#$%&'*+.^_`|~0-9A-Za-z-]+")
     }
 }
 
-private val braces = Regex("\\{[^{}\"]*\\}")
+/** The name of a field or of a key. A space at either end of it is only ever a slip. */
+internal const val NAME = "[^{}\"\\s](?:[^{}\"]*[^{}\"\\s])?"
 
-/** Names what stands in braces at [place] and is none of the [known] forms: it would be sent, or told, as it stands. */
+private val braces = Regex("\\{[^{}\"]*\\}")
+private val brace = Regex("\\{[^{}]*\\}?|\\}")
+
+/** Names what has a brace at [place] and is none of the [known] forms: it would be sent, or told, as it stands. */
 internal fun String.strange(
     place: String,
     vararg known: Regex,
-): String? =
+): String? {
+    val rest = replace(known.joinToString("|") { it.pattern }.toRegex(), "")
     // JSON, which has quotes, is meant to be sent as it stands.
-    braces.find(known.fold(this) { text, form -> text.replace(form, "") })?.let {
+    val isJson = '"' in rest && rest.count { it == '{' } == rest.count { it == '}' }
+    return (if (isJson) braces else brace).find(rest)?.let {
         "\"$place\" holds ${it.value}, which nothing fills in there: harness/README.md says what may stand in braces"
     }
+}
 
 class WebTool(
     private val settings: WebToolSettings,
