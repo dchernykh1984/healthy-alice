@@ -10,6 +10,7 @@ import com.dchernykh.healthyalice.core.tools.text
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import java.io.IOException
 import java.net.URLEncoder
 
 /**
@@ -129,7 +130,13 @@ class WebTool(
                 .replace(settings.url) { encoded(arguments.text(it.groupValues[1]).orEmpty()) }
                 .withSecrets { encoded(keys.getValue(it)) }
         val headers = settings.headers.mapValues { (_, value) -> value.withSecrets(keys::getValue) }
-        val answer = http.ask(HttpRequest(url, headers))
+        val answer =
+            try {
+                http.ask(HttpRequest(url, headers))
+            } catch (e: IOException) {
+                // The model is told of it, and Android's client quotes an address it refuses, with the key in it.
+                throw IOException("$e".without(keys.values), e)
+            }
         val body = answer.body.without(keys.values).take(MAX_CHARS)
         return when {
             !answer.isSuccess -> "Not done: the service answered ${answer.status}. $body"

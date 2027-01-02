@@ -7,10 +7,13 @@ import com.dchernykh.healthyalice.core.net.HttpAnswer
 import com.dchernykh.healthyalice.core.net.HttpRequest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.IOException
+import java.net.UnknownHostException
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -164,6 +167,18 @@ class WebToolTest {
             songs.copy(url = "${songs.url}&k={secret:music}", play = PlaySettings(title = "{title}", sound = "{url}"))
         assertContains(run(mapOf("wish" to "x"), HttpAnswer(200, found), settings = withKey), "Snow ***")
         assertEquals("https://example.com/7?key=s%261", music.tracks.single().url, "the player needs it")
+    }
+
+    @Test
+    fun aKeyInAnAddressThatIsRefusedIsNotToldToTheModel() {
+        // What Android's client says of two dots in a row, of a space and of a port that cannot be.
+        val refuses = Http { throw UnknownHostException("Invalid host: ${it.url}") }
+        val tool = WebTool(weather, refuses, music) { "s&1" }
+
+        val error = assertFailsWith<IOException> { tool.run(JsonObject(mapOf("city" to JsonPrimitive("Oslo")))) }
+
+        assertContains(error.message.orEmpty(), "Invalid host: https://")
+        assertFalse("s%261" in error.message.orEmpty(), error.message)
     }
 
     @Test
