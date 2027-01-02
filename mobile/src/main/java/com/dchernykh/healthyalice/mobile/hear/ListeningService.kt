@@ -92,8 +92,9 @@ class ListeningService : Service() {
 
     /** False when Android does not let the app do it now. */
     private fun comeForward(listens: Boolean): Boolean {
-        // Asked once more in the background, Android would refuse what it has allowed.
-        if (listens && listening != null) return true
+        // Asked once more in the background, Android would refuse what it has allowed. Of an app with its use of the
+        // battery restricted it takes that back, and ends the app if it is not asked for again after the next start.
+        if (listens && foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0) return true
         if (listens && !mayRecord(this)) return false
         val playing = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         val notification =
