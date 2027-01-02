@@ -47,7 +47,7 @@ read, and what the model has to fill in. No code is needed.
 
 | Field | What it is |
 | --- | --- |
-| `name` | Small Latin letters, digits and underscores |
+| `name` | Small Latin letters, digits and underscores. The app itself brings `remember`, `forget`, `remind` and `control_music` |
 | `description` | What it does and when to use it, in your own language. The model knows nothing else about it |
 | `parameters` | What the model fills in: a name and what it means |
 | `url` | The address to read, `https://` only. `{place}` stands for the parameter called `place` |

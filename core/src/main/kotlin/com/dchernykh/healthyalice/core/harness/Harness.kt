@@ -71,6 +71,7 @@ class Harness(
         private const val SETTINGS = "harness.json"
         private const val INSTRUCTIONS = "instructions"
         private const val TOOLS = "tools"
+        private val OWN_TOOLS = listOf("remember", "forget", "remind", "control_music")
 
         // An unknown field is refused, not skipped: it is a misspelt setting, or a key somebody put where
         // everyone who gets hold of the app file can read it.
@@ -90,8 +91,10 @@ class Harness(
                     .filter { it.endsWith(".json") }
                     .sorted()
                     .map { file -> files.parse<WebToolSettings>("$TOOLS/$file") { it.problem() } }
-            val twice = tools.groupBy { it.name }.filterValues { it.size > 1 }.keys
-            if (twice.isNotEmpty()) throw HarnessException("harness/$TOOLS: two tools are named $twice")
+            val twice = (tools.map { it.name } + OWN_TOOLS).groupBy { it }.filterValues { it.size > 1 }.keys
+            if (twice.isNotEmpty()) {
+                throw HarnessException("harness/$TOOLS: two tools are named $twice; the app itself brings $OWN_TOOLS")
+            }
             return Harness(settings, instructions, tools)
         }
 

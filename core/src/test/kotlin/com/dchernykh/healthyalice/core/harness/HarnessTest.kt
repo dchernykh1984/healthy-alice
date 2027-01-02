@@ -1,6 +1,13 @@
 package com.dchernykh.healthyalice.core.harness
 
+import com.dchernykh.healthyalice.core.memory.MemoryFile
+import com.dchernykh.healthyalice.core.music.ControlMusic
+import com.dchernykh.healthyalice.core.music.WrittenMusic
+import com.dchernykh.healthyalice.core.tools.Forget
+import com.dchernykh.healthyalice.core.tools.Remember
+import com.dchernykh.healthyalice.core.tools.Remind
 import java.io.File
+import java.time.Clock
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -89,6 +96,19 @@ class HarnessTest {
         assertContains(twice.message.orEmpty(), "bus")
         val broken = assertFailsWith<HarnessException> { load(settings, "tools/a.json" to tool("Bus stop", "a")) }
         assertContains(broken.message.orEmpty(), "harness/tools/a.json")
+    }
+
+    /** A service refuses two tools of one name, and with them every question. */
+    @Test
+    fun aToolCannotTakeTheNameOfOneTheAppBrings() {
+        val memory = MemoryFile(File("nowhere"))
+        val ofTheMemory = listOf(Remember(memory), Forget(memory), Remind(memory, Clock.systemUTC()))
+
+        for (name in (ofTheMemory + ControlMusic(WrittenMusic())).map { it.name }) {
+            val tool = """{"name":"$name","description":"d","url":"https://example.com/"}"""
+            val refused = assertFailsWith<HarnessException>(name) { load(settings, "tools/a.json" to tool) }
+            assertContains(refused.message.orEmpty(), "[$name]")
+        }
     }
 
     @Test
