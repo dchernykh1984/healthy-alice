@@ -44,7 +44,7 @@ everyday commands to the one you picked before you settle on it.
 
 Five settings of your copy on GitHub say it, as [the guide](../README.md#your-own-copy) shows in step 3, or the same
 fields under `model` in [`harness/harness.json`](../harness/README.md). GitHub's go first, and a service or an address
-set there takes the place of everything under `model`.
+set there takes the place of everything under `model`. They reach the phone with the next release, started by hand.
 
 | On GitHub | In the harness | What it is |
 | --- | --- | --- |
@@ -72,21 +72,21 @@ you write in `LLM_EXTRA` goes before it, and `null` takes it out:
 ### Through OpenRouter
 
 One key of [OpenRouter](https://openrouter.ai) opens all four models, so the next one to try is a change of one line.
-`zdr` lets only those companies answer that keep nothing of what you said, and dozens of them serve this model. In the
-harness:
+`zdr` lets only those companies answer that keep nothing of what you said, and dozens of them serve this model:
 
-```json
-"model": {
-  "baseUrl": "https://openrouter.ai/api/v1",
-  "name": "deepseek/deepseek-v4.1-flash-1214",
-  "extra": {
-    "reasoning": { "effort": "none" },
-    "provider": { "zdr": true, "sort": "latency" }
-  }
-}
+```bash
+gh variable set LLM_BASE_URL --repo <you>/my-alice --body https://openrouter.ai/api/v1
+gh variable set LLM_MODEL --repo <you>/my-alice --body deepseek/deepseek-v4.1-flash-1214
+gh variable set LLM_EXTRA --repo <you>/my-alice --body \
+  '{"reasoning": {"effort": "none"}, "provider": {"zdr": true, "sort": "latency"}}'
+gh secret set LLM_API_KEY --repo <you>/my-alice
+gh variable delete LLM_SERVICE --repo <you>/my-alice
 ```
 
-If it misunderstands you, put `google/gemini-helium` there with `"reasoning": { "effort": "low" }`.
+If it misunderstands you, try `google/gemini-helium` with `{"effort": "low"}`.
+
+**On the way back to one of the three**, set `LLM_SERVICE` again and delete `LLM_BASE_URL` and `LLM_EXTRA`: an address
+goes before the one the app knows, and the new key would be sent to the old place.
 
 Credits are bought in advance: $5 costs $5.80 with a card. **Set a limit on the key**, such as $3 a month. The terms
 ask for an age of 18 and name no country that is not served; a model's maker may still close a model to some.
