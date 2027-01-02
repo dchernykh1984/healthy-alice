@@ -88,6 +88,24 @@ class ChatModelTest {
     }
 
     @Test
+    fun anAnswerThatBrokeOffIsNotSaidAsIfItWereWhole() {
+        fun endedBy(reason: String) =
+            says("Take the pills only if").let {
+                it.copy(body = it.body.replace("{\"message\"", "{\"finish_reason\":\"$reason\",\"message\""))
+            }
+
+        for (reason in listOf("insufficient_system_resource", "aborted", "error")) {
+            val trouble = trouble(endedBy(reason))
+            assertEquals(ModelTrouble.NO_ANSWER, trouble.trouble, reason)
+            assertContains(trouble.details, reason)
+        }
+        for (reason in listOf("stop", "length", "a word of its own")) {
+            val answer = ChatModel(settings, ScriptedService(endedBy(reason))) { "k" }.answer(emptyList(), emptyList())
+            assertEquals("Take the pills only if", answer.text, reason)
+        }
+    }
+
+    @Test
     fun noConnectionIsNotAWrongKey() {
         val offline = ChatModel(settings, { throw UnknownHostException("example.com") }) { "k" }
 

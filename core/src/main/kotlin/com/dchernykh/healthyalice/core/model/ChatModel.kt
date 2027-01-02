@@ -139,8 +139,10 @@ class ChatModel(
                 .jsonObject
                 .field("choices")
                 .jsonArray
-        val first = choices.firstOrNull() ?: throw SerializationException("No choices")
-        val message = first.jsonObject.field("message").jsonObject
+        val first = choices.firstOrNull()?.jsonObject ?: throw SerializationException("No choices")
+        val ending = (first["finish_reason"] as? JsonPrimitive)?.contentOrNull
+        if (ending in BROKEN_OFF) throw ModelException(ModelTrouble.NO_ANSWER, "The answer broke off: $ending")
+        val message = first.field("message").jsonObject
         val calls = (message["tool_calls"] as? JsonArray).orEmpty().map { it.jsonObject.toCall() }
         return ModelAnswer(message, (message["content"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim(), calls)
     }
@@ -168,6 +170,9 @@ class ChatModel(
 
     private companion object {
         const val SHOWN_CHARS = 300
+
+        /** How DeepSeek and OpenRouter end an answer that they could not finish. */
+        val BROKEN_OFF = listOf("insufficient_system_resource", "aborted", "error")
     }
 }
 
