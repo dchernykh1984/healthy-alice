@@ -76,22 +76,45 @@ class PlatformHttpTest {
     }
 
     @Test
-    fun aRedirectIsNotFollowedWithTheKeyInHand() {
-        val askedElsewhere = CopyOnWriteArrayList<String?>()
-        on("/elsewhere") {
-            askedElsewhere += it.requestHeaders.getFirst("Authorization")
+    fun aKeyGoesAlongWithARedirectWithinItsHostAndNoFurther() {
+        val keys = CopyOnWriteArrayList<String?>()
+        // The same server under another name.
+        val otherHost = "http://localhost:${server.address.port}"
+        val withKey = mapOf("Authorization" to "Bearer k")
+
+        fun move(
+            path: String,
+            to: String,
+        ) = on(path) {
+            it.responseHeaders.add("Location", to)
+            it.send(301, "")
+        }
+        on("/here") {
+            keys += it.requestHeaders.getFirst("Authorization")
             it.send(200, "")
         }
-        on("/moved") {
-            it.responseHeaders.add("Location", "$address/elsewhere")
-            it.send(302, "")
-        }
+        move("/renamed", "$address/here")
+        move("/shortened", "/here")
+        move("/away", "$otherHost/here")
+        move("/round", "$address/round")
 
-        assertEquals(302, http.ask(HttpRequest("$address/moved", mapOf("Authorization" to "Bearer k"))).status)
-        assertTrue(askedElsewhere.isEmpty())
+        fun status(
+            path: String,
+            headers: Map<String, String> = withKey,
+            body: String? = null,
+        ) = http.ask(HttpRequest("$address$path", headers, body)).status
 
-        assertEquals(200, http.ask(HttpRequest("$address/moved")).status, "with nothing to lose it goes along")
-        assertEquals(listOf<String?>(null), askedElsewhere)
+        assertEquals(200, status("/renamed"))
+        assertEquals(200, status("/shortened"))
+        assertEquals(listOf<String?>("Bearer k", "Bearer k"), keys)
+
+        assertEquals(301, status("/away"))
+        assertEquals(301, status("/renamed", body = "{}"), "what is posted is not posted twice")
+        assertEquals(301, status("/round"), "it does not go in a circle for ever")
+        assertEquals(2, keys.size)
+
+        assertEquals(200, status("/away", headers = emptyMap()), "with nothing to lose it goes anywhere")
+        assertEquals(null, keys.last())
     }
 
     @Test
