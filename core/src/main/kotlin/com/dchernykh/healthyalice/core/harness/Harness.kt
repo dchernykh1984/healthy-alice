@@ -109,7 +109,9 @@ private fun HarnessSettings.problem(): String? =
         else -> null
     }
 
-internal val keyLike = Regex("auth|key|token|secret|passw|appid", RegexOption.IGNORE_CASE)
+/** What a field that holds a key is called. An author and a keyword are not keys. */
+internal val keyLike =
+    Regex("auth(?!or(?!i))|key(?!_?word)|token|secret|passw|app[-_]?id(?!s)", RegexOption.IGNORE_CASE)
 
 /** The name of the first field, at any depth, that looks like it holds a key. A number under it is only a limit. */
 private fun JsonElement.keyField(): String? =
