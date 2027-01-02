@@ -152,8 +152,8 @@ class Ears(
         var take = app.session.take
         while (currentCoroutineContext().isActive) {
             val count = record.read(samples, 0, samples.size)
-            val isNeeded = microphone != Microphone.SPEAKER || app.player.playing.value == null
-            if (count <= 0 || !isNeeded) break
+            val isNeeded = microphone != Microphone.SPEAKER || !app.player.isOn
+            if (count <= 0 || !isNeeded || !isThere(record.preferredDevice)) break
             gives(microphone, sound = record.activeRecordingConfiguration?.isClientSilenced == false)
             if (take != app.session.take) {
                 take = app.session.take
@@ -226,6 +226,10 @@ class Ears(
     }
 
     private fun input(type: Int) = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == type }
+
+    /** When a speaker is switched off, Android goes on recording without a word, with the phone's own microphone. */
+    private fun isThere(device: AudioDeviceInfo?) =
+        audio.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.id == device?.id }
 
     // The service that runs this starts only with the permission.
     @SuppressLint("MissingPermission")
