@@ -1,6 +1,7 @@
 package com.dchernykh.healthyalice.core.model
 
 import com.dchernykh.healthyalice.core.harness.LanguageModel
+import com.dchernykh.healthyalice.core.harness.ModelService
 import com.dchernykh.healthyalice.core.harness.without
 import com.dchernykh.healthyalice.core.net.Http
 import com.dchernykh.healthyalice.core.net.HttpAnswer
@@ -53,7 +54,7 @@ class ChatModel(
     private val http: Http,
     private val key: () -> String?,
 ) {
-    private val protocol: Protocol = ChatCompletions
+    private val protocol = if (settings.knownService == ModelService.CLAUDE) ClaudeMessages else ChatCompletions
 
     fun answer(
         messages: List<JsonObject>,

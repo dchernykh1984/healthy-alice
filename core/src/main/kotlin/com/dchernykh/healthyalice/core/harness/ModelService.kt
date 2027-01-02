@@ -21,4 +21,15 @@ enum class ModelService(
         "https://api.openai.com/v1",
         JsonObject(mapOf("reasoning_effort" to JsonPrimitive("none"))),
     ),
+
+    /** Its newest models cannot be told not to think, only to think little. It also wants to hear where to stop. */
+    CLAUDE(
+        "https://api.anthropic.com/v1",
+        JsonObject(
+            mapOf(
+                "output_config" to JsonObject(mapOf("effort" to JsonPrimitive("low"))),
+                "max_tokens" to JsonPrimitive(16_000),
+            ),
+        ),
+    ),
 }

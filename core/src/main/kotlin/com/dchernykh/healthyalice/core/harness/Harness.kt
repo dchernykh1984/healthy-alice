@@ -35,10 +35,10 @@ data class SpeechModel(
 /** The language model that is asked what to do, and the service that runs it. */
 @Serializable
 data class LanguageModel(
-    /** One of [ModelService], in letters of any size. Any other that speaks the same protocol is named by [baseUrl]. */
+    /** One of [ModelService], in letters of any size. Any other service is named by [baseUrl]. */
     val service: String = "",
     val name: String = "",
-    /** Up to and not including `/chat/completions`. Goes before the address the app knows for [service]. */
+    /** Up to and not including `/chat/completions`. Goes before the address that [service] has of its own. */
     val baseUrl: String = "",
     /** Sent with every request. A field goes before the same one of [ModelService.extra]; null takes that out. */
     val extra: JsonObject = JsonObject(emptyMap()),
