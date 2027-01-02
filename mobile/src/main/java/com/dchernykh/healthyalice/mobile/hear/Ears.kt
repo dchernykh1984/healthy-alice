@@ -122,7 +122,7 @@ class Ears(
         model: Model,
     ) {
         while (true) {
-            if (microphone == Microphone.SPEAKER) app.player.playing.first { it == null }
+            if (microphone == Microphone.SPEAKER) app.player.plays.first { !it }
             try {
                 open(microphone)?.let { hear(microphone, it, model) }
             } finally {
@@ -154,7 +154,7 @@ class Ears(
         var take = app.session.take
         while (currentCoroutineContext().isActive) {
             val count = record.read(samples, 0, samples.size)
-            val isNeeded = microphone != Microphone.SPEAKER || !app.player.isOn
+            val isNeeded = microphone != Microphone.SPEAKER || !app.player.plays.value
             if (count <= 0 || !isNeeded || !isThere(record.preferredDevice)) break
             gives(microphone, sound = record.activeRecordingConfiguration?.isClientSilenced == false)
             if (take != app.session.take) {
