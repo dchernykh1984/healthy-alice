@@ -103,6 +103,7 @@ class ChatModelTest {
             assertEquals(ModelTrouble.NO_ANSWER, trouble.trouble, reason)
             assertContains(trouble.details, reason)
         }
+        assertEquals(ModelTrouble.DECLINED, trouble(endedBy("content_filter")).trouble)
         for (reason in listOf("stop", "length", "a word of its own")) {
             val answer = ChatModel(settings, ScriptedService(endedBy(reason))) { "k" }.answer(emptyList(), emptyList())
             assertEquals("Take the pills only if", answer.text, reason)

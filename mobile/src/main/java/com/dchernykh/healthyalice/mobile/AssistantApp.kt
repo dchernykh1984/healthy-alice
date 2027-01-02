@@ -161,6 +161,7 @@ private val ModelTrouble.explanation
             ModelTrouble.LIMIT_REACHED -> R.string.model_limit_reached
             ModelTrouble.NO_ANSWER -> R.string.model_no_answer
             ModelTrouble.QUESTION_REFUSED -> R.string.model_question_refused
+            ModelTrouble.DECLINED -> R.string.model_declined
             ModelTrouble.UNEXPECTED_ANSWER -> R.string.model_unexpected_answer
         }
 

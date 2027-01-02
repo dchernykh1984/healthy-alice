@@ -92,6 +92,7 @@
     <string name="model_limit_reached">У языковой модели кончился лимит или деньги. Попробуйте позже или загляните в свой аккаунт.</string>
     <string name="model_no_answer">Языковая модель не отвечает. Проверьте интернет или попробуйте чуть позже.</string>
     <string name="model_question_refused">Сервис языковой модели не принимает мой вопрос. Почему, написано на экране телефона.</string>
+    <string name="model_declined">Языковая модель отказалась на это отвечать.</string>
     <string name="model_unexpected_answer">Не поняла ответ языковой модели. Попробуйте ещё раз.</string>
     <string name="nothing_plays">Ничего из этого включить не получилось.</string>
     <string name="watch_not_allowed">Микрофон часов выключен в настройках телефона.</string>

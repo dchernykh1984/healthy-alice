@@ -47,6 +47,7 @@ internal object ChatCompletions : Protocol {
         val first = choices.firstOrNull()?.jsonObject ?: throw SerializationException("No choices")
         val ending = first.word("finish_reason")
         if (ending in BROKEN_OFF) throw ModelException(ModelTrouble.NO_ANSWER, "The answer broke off: $ending")
+        if (ending == "content_filter") throw ModelException(ModelTrouble.DECLINED, "The answer ended with $ending")
         val message = first.field("message").jsonObject
         val calls = (message["tool_calls"] as? JsonArray).orEmpty().map { it.jsonObject.toCall() }
         return ModelAnswer(message, message.word("content").orEmpty().trim(), calls)

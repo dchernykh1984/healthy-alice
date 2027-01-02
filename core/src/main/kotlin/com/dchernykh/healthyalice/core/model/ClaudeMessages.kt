@@ -66,12 +66,14 @@ internal object ClaudeMessages : Protocol {
         }
 
     override fun read(answer: JsonObject): ModelAnswer {
+        val ending = answer.word("stop_reason")
+        // What was said before it is not to be used.
+        if (ending == "refusal") throw ModelException(ModelTrouble.DECLINED, "The answer ended with $ending")
         val blocks = answer.blocks
-        val isWhole = answer.word("stop_reason") == "tool_use"
         return ModelAnswer(
             message("assistant", blocks),
             blocks.filter { it.type == "text" }.joinToString("") { it.word("text").orEmpty() }.trim(),
-            blocks.filter { it.type == "tool_use" }.map { it.toCall(isWhole) },
+            blocks.filter { it.type == "tool_use" }.map { it.toCall(isWhole = ending == "tool_use") },
         )
     }
 

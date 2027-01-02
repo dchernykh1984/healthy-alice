@@ -41,6 +41,9 @@ enum class ModelTrouble {
 
     /** Most often it knows no model of that name. The details say what it does not like. */
     QUESTION_REFUSED,
+
+    /** The model took the question and will not answer it, whether by its own rules or by its maker's. */
+    DECLINED,
     UNEXPECTED_ANSWER,
 }
 

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import java.time.Clock
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ClaudeMessagesTest {
@@ -102,6 +103,18 @@ class ClaudeMessagesTest {
             service.sent(2)["messages"],
             "and is refused under the next one",
         )
+    }
+
+    @Test
+    fun aRefusalIsNoAnswerWhateverWasSaidBeforeIt() {
+        for (said in listOf(emptyArray(), arrayOf(text("First take")))) {
+            val service = ScriptedService(answers("refusal", *said))
+            val trouble =
+                assertFailsWith<ModelException> {
+                    ChatModel(settings, service) { "k" }.answer(listOf(Messages.user("hi")), emptyList())
+                }
+            assertEquals(ModelTrouble.DECLINED, trouble.trouble)
+        }
     }
 
     @Test
