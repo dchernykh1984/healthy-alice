@@ -90,7 +90,7 @@
     <string name="model_no_key">У меня нет ключа к языковой модели. Введите его в настройках приложения.</string>
     <string name="model_key_refused">Языковая модель не принимает ключ. Проверьте его в настройках приложения.</string>
     <string name="model_limit_reached">У языковой модели кончился лимит или деньги. Попробуйте позже или загляните в свой аккаунт.</string>
-    <string name="model_no_connection">Не могу связаться с языковой моделью. Проверьте интернет.</string>
+    <string name="model_no_answer">Языковая модель не отвечает. Проверьте интернет или попробуйте чуть позже.</string>
     <string name="model_unexpected_answer">Не поняла ответ языковой модели. Попробуйте ещё раз.</string>
     <string name="nothing_plays">Ничего из этого включить не получилось.</string>
     <string name="watch_not_allowed">Микрофон часов выключен в настройках телефона.</string>

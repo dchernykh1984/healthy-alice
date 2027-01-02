@@ -92,7 +92,7 @@
     <string name="model_no_key">I have no key to the language model. Type it into the app\u2019s settings.</string>
     <string name="model_key_refused">The language model does not accept the key. Check it in the app\u2019s settings.</string>
     <string name="model_limit_reached">The language model is out of its limit or money. Try later or look into your account.</string>
-    <string name="model_no_connection">I cannot reach the language model. Check the internet.</string>
+    <string name="model_no_answer">The language model does not answer. Check the internet, or try a little later.</string>
     <string name="model_unexpected_answer">I did not understand the language model\u2019s answer. Try once more.</string>
     <string name="nothing_plays">I could not play any of it.</string>
     <string name="watch_not_allowed">The watch\u2019s microphone is switched off in the phone\u2019s settings.</string>

@@ -35,7 +35,16 @@ class ModelAnswer(
 )
 
 /** Why there is no answer, one for each thing the owner can do about it. */
-enum class ModelTrouble { NOT_CHOSEN, NO_KEY, KEY_REFUSED, LIMIT_REACHED, NO_CONNECTION, UNEXPECTED_ANSWER }
+enum class ModelTrouble {
+    NOT_CHOSEN,
+    NO_KEY,
+    KEY_REFUSED,
+    LIMIT_REACHED,
+
+    /** No internet, or a service that is down or too busy: from here the two look alike. */
+    NO_ANSWER,
+    UNEXPECTED_ANSWER,
+}
 
 class ModelException(
     val trouble: ModelTrouble,
@@ -74,7 +83,7 @@ class ChatModel(
         return try {
             http.ask(HttpRequest(url, mapOf("Authorization" to "Bearer $key"), body))
         } catch (e: IOException) {
-            throw ModelException(ModelTrouble.NO_CONNECTION, e.message.orEmpty(), e)
+            throw ModelException(ModelTrouble.NO_ANSWER, e.message.orEmpty(), e)
         }
     }
 
@@ -96,6 +105,7 @@ class ChatModel(
             in 200..299 -> null
             401, 403 -> ModelTrouble.KEY_REFUSED
             402, 429 -> ModelTrouble.LIMIT_REACHED
+            in 500..599 -> ModelTrouble.NO_ANSWER
             else -> ModelTrouble.UNEXPECTED_ANSWER
         }
 

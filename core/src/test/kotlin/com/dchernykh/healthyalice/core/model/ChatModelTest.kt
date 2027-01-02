@@ -79,6 +79,7 @@ class ChatModelTest {
         assertEquals(ModelTrouble.KEY_REFUSED, trouble(fine, key = "k-\u0441ecret").trouble, "a Cyrillic letter in it")
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(429, "slow down")).trouble)
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(402, "top up")).trouble)
+        assertEquals(ModelTrouble.NO_ANSWER, trouble(HttpAnswer(503, "overloaded")).trouble)
         val callOfNothing = """{"choices":[{"message":{"tool_calls":[{"id":"1"}]}}]}"""
         for (odd in listOf("<html>", "{}", """{"choices":[]}""", """{"choices":"none"}""", "[]", callOfNothing)) {
             assertEquals(ModelTrouble.UNEXPECTED_ANSWER, trouble(HttpAnswer(200, odd)).trouble, odd)
@@ -92,7 +93,7 @@ class ChatModelTest {
 
         val trouble = assertFailsWith<ModelException> { offline.answer(emptyList(), emptyList()) }
 
-        assertEquals(ModelTrouble.NO_CONNECTION, trouble.trouble)
+        assertEquals(ModelTrouble.NO_ANSWER, trouble.trouble)
         assertEquals("example.com", trouble.details, "it may be the address that is misspelt")
     }
 
