@@ -49,6 +49,12 @@ The key is then inside every app your copy builds, so **give the app file to nob
 key typed into the app's **Settings** goes before it: that is the quickest way to replace it, and all you need if you
 would rather leave this step out. A secret you set again reaches the phone with the next change on `main`.
 
+**The services would rather have it typed.** DeepSeek's
+[terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) say not to expose a key in
+client-side code (2.2) and let it close an account that breaks them (7.2); OpenAI advises
+[never to put one into a mobile app](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety). Your app
+is for you alone, but whether that is exposing is theirs to judge.
+
 DeepSeek keeps what you say to it. [Here is what that means](docs/providers.md), and which other models there are.
 
 **4. Describe your assistant** in `harness/`: see [what each file does](harness/README.md). Editing in the
