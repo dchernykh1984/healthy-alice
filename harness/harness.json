@@ -8,8 +8,8 @@
     "sha256": "961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4"
   },
   "model": {
-    "baseUrl": "",
-    "name": "",
-    "extra": {}
+    "baseUrl": "https://api.deepseek.com",
+    "name": "deepseek-flash",
+    "extra": { "thinking": { "type": "disabled" } }
   }
 }
