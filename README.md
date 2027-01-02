@@ -49,8 +49,13 @@ The apps are then on the **Releases** page of your copy: `healthy-alice-mobile.a
 **Later, to take what is new here:**
 
 ```bash
-git pull --no-rebase --no-edit upstream main && git push
+git pull --no-rebase --no-edit origin main &&
+  git pull --no-rebase --no-edit https://github.com/dchernykh1984/healthy-alice.git main &&
+  git push
 ```
+
+Commit what you have changed in the folder first. If git reports a conflict, you have changed the same lines as this
+repository: open the file it names, keep the lines you want, `git commit -a --no-edit`, and run the command again.
 
 ## What is kept secret, and where
 
