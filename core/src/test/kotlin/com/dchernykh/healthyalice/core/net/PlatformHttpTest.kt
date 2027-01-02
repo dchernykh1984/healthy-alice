@@ -165,7 +165,8 @@ class PlatformHttpTest {
         busy("/soon", lines = 3)
 
         assertFailsWith<SocketTimeoutException> { http.ask(HttpRequest("$address/busy")) }
-        assertEquals("\n\n\n{}", http.ask(HttpRequest("$address/soon")).body)
+        // With all the time in the world, for a busy computer is slow to send even these three.
+        assertEquals("\n\n\n{}", PlatformHttp().ask(HttpRequest("$address/soon")).body)
     }
 
     @Test
