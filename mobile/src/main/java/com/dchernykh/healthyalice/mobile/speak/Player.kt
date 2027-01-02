@@ -63,6 +63,7 @@ class Player(
             .Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(sound)
             .setWillPauseWhenDucked(true)
+            .setAcceptsDelayedFocusGain(true)
             .setOnAudioFocusChangeListener(::onFocus, main)
             .build()
 
@@ -113,11 +114,12 @@ class Player(
             soundOrNot()
         }
 
-    /** The owner wants to hear it now, whatever has silenced it before. */
+    /** The owner wants to hear it now, whatever has silenced it before. During a phone call it waits for the end. */
     private fun claimSound() {
         isPaused = false
-        isInterrupted = false
-        audio.requestAudioFocus(musicFocus)
+        // shortcut: Android 15 refuses this to an app in the background that is not the phone's assistant, and the
+        // music then gives way to no other app and no call; ask once more when the app is opened, if somebody minds.
+        isInterrupted = audio.requestAudioFocus(musicFocus) == AudioManager.AUDIOFOCUS_REQUEST_DELAYED
     }
 
     private fun open() {
