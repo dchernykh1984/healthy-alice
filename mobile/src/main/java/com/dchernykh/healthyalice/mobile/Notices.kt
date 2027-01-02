@@ -70,6 +70,7 @@ enum class Notices(
                     .setContentTitle(context.getString(R.string.tap_to_listen))
                     .setContentText(context.getString(R.string.tap_to_listen_why))
                     .setAutoCancel(true)
+                    .setOnlyAlertOnce(true)
                     .build(),
             )
     }
