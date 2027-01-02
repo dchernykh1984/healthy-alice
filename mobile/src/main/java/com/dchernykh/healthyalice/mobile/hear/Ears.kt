@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -122,13 +121,26 @@ class Ears(
         model: Model,
     ) {
         while (true) {
-            if (microphone == Microphone.SPEAKER) app.player.plays.first { !it }
+            if (microphone == Microphone.SPEAKER) waitForQuiet()
             try {
                 open(microphone)?.let { hear(microphone, it, model) }
             } finally {
                 gives(microphone, sound = false)
                 if (microphone == Microphone.SPEAKER) hangUp()
             }
+            delay(MICROPHONE_RETRY_MS)
+        }
+    }
+
+    /** Ours or another app's. On Bluetooth it falls silent for as long as the speaker's microphone is open. */
+    private val musicPlays get() = app.player.plays.value || audio.isMusicActive
+
+    private suspend fun waitForQuiet() {
+        // So does the assistant, when it speaks over music that has only made way for it.
+        val isBusy = { musicPlays || app.session.isBusy }
+        while (isBusy()) {
+            // Between two songs it is quiet for a moment too.
+            do delay(MICROPHONE_RETRY_MS) while (isBusy())
             delay(MICROPHONE_RETRY_MS)
         }
     }
@@ -154,7 +166,7 @@ class Ears(
         var take = app.session.take
         while (currentCoroutineContext().isActive) {
             val count = record.read(samples, 0, samples.size)
-            val isNeeded = microphone != Microphone.SPEAKER || !app.player.plays.value
+            val isNeeded = microphone != Microphone.SPEAKER || !musicPlays
             if (count <= 0 || !isNeeded || !isThere(record.preferredDevice)) break
             gives(microphone, sound = record.activeRecordingConfiguration?.isClientSilenced == false)
             if (take != app.session.take) {
