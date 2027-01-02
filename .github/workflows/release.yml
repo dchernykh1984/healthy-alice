@@ -1,8 +1,8 @@
 name: Release
 
 # Every change on main to what the apps are made of becomes a release by itself, and the phones pick it up:
-# the owner of a copy edits the harness in the browser and has nothing else to do. The version is the number
-# of commits on main, so no file holds it and a copy pulls this repository's changes without a conflict.
+# the owner of a copy edits the harness in the browser and has nothing else to do. Only a change of the
+# repository's settings, which GitHub tells no workflow of, takes a release started by hand.
 on:
   push:
     branches: [main]
@@ -46,10 +46,18 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
+          ref: main # and not what this run began with: an old one run again must not put old apps over new ones
           fetch-depth: 0 # the version is counted from the whole history
 
+      # The number of commits on main, so that no file holds it and a copy pulls this repository's changes without a
+      # conflict. Without a new commit it is one more than the last release: a phone takes only what is higher.
       - name: Count the version
-        run: echo "VERSION_NUMBER=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commits=$(git rev-list --count HEAD)
+          last=$(gh release list --limit 100 --json tagName --jq 'map(.tagName | ltrimstr("v") | tonumber?) | max // 0')
+          echo "VERSION_NUMBER=$((commits > last ? commits : last + 1))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v6.3.0
         with:
@@ -89,10 +97,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Started by hand after the change itself had started one, it has nothing to add.
-          if [ "$(gh release view "v$VERSION_NUMBER" --json isDraft --jq .isDraft)" = false ]; then
-            echo "::notice::Version $VERSION_NUMBER is out already. The next change on main makes the next one."
-            exit 0
-          fi
-          gh release create "v$VERSION_NUMBER" dist/* --target "$GITHUB_SHA" \
+          gh release create "v$VERSION_NUMBER" dist/* --target "$(git rev-parse HEAD)" --latest \
             --title "Version $VERSION_NUMBER" --generate-notes
