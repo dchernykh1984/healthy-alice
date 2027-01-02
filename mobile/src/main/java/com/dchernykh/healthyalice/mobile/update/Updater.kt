@@ -78,19 +78,22 @@ class Updater(
         return mapOf("Accept" to accept) + token?.let { mapOf("Authorization" to "Bearer $it") }.orEmpty()
     }
 
-    /** GitHub answers with the address of its storage, which is asked without the token. */
+    /** GitHub answers with the file or with the address of its storage, which is asked without the token. */
     private fun download(
         url: String,
         name: String,
     ): File {
         val file = File(app.cacheDir, name)
-        val storage =
-            app.http.open(HttpRequest(url, headers("application/octet-stream"))) { it.getHeaderField("Location") }
-                ?: throw IOException("$url did not say where the file is")
-        app.http.open(HttpRequest(storage)) { answer ->
+
+        fun save(answer: HttpURLConnection) {
             if (answer.responseCode != HttpURLConnection.HTTP_OK) throw IOException("$name: ${answer.responseCode}")
             file.outputStream().use { answer.inputStream.copyTo(it) }
         }
+        val storage =
+            app.http.open(HttpRequest(url, headers("application/octet-stream"))) { answer ->
+                answer.getHeaderField("Location").also { if (it == null) save(answer) }
+            }
+        if (storage != null) app.http.open(HttpRequest(storage), ::save)
         return file
     }
 

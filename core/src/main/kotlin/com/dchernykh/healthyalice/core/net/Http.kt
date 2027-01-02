@@ -30,7 +30,7 @@ fun interface Http {
 /**
  * The platform's own client, which is all a few JSON calls need.
  *
- * It follows a redirect only when the request has no headers of its own: a key travels in them, and would be handed
+ * A request with headers of its own follows a redirect only within its host: a key travels in them, and would be handed
  * to whatever host the answer names.
  */
 class PlatformHttp(
@@ -47,6 +47,12 @@ class PlatformHttp(
     fun <T> open(
         request: HttpRequest,
         read: (HttpURLConnection) -> T,
+    ): T = open(request, MOST_REDIRECTS, read)
+
+    private fun <T> open(
+        request: HttpRequest,
+        redirectsLeft: Int,
+        read: (HttpURLConnection) -> T,
     ): T {
         val connection = URL(request.url).openConnection() as HttpURLConnection
         try {
@@ -60,7 +66,8 @@ class PlatformHttp(
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
-            return read(connection)
+            val moved = if (redirectsLeft > 0 && request.body == null) connection.movedWithinHost() else null
+            return if (moved == null) read(connection) else open(request.copy(url = moved), redirectsLeft - 1, read)
         } catch (e: SocketTimeoutException) {
             // A slow service. For Java it is an interruption too.
             throw e
@@ -71,6 +78,12 @@ class PlatformHttp(
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun HttpURLConnection.movedWithinHost(): String? {
+        val location = getHeaderField("Location").takeIf { responseCode in 300..399 } ?: return null
+        val moved = URL(url, location)
+        return moved.toString().takeIf { moved.protocol == url.protocol && moved.authority == url.authority }
     }
 
     private fun HttpURLConnection.setHeaders(headers: Map<String, String>) =
@@ -94,5 +107,6 @@ class PlatformHttp(
 
     private companion object {
         const val MAX_BODY_BYTES = 1024 * 1024
+        const val MOST_REDIRECTS = 5
     }
 }
