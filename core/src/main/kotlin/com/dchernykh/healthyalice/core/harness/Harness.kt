@@ -54,8 +54,7 @@ interface HarnessFiles {
 /** Says what is wrong in words the owner of a copy can act on: it is what a failed build shows them. */
 class HarnessException(
     message: String,
-    cause: Throwable? = null,
-) : Exception(message, cause)
+) : Exception(message)
 
 /** What makes one assistant differ from another. */
 class Harness(
@@ -75,8 +74,9 @@ class Harness(
             val settings =
                 try {
                     json.decodeFromString<HarnessSettings>(files.read(SETTINGS))
-                } catch (e: SerializationException) {
-                    throw HarnessException("harness/$SETTINGS: ${e.message}", e)
+                } catch (expected: SerializationException) {
+                    // Its first line only: the next ones quote the file, and with it a key somebody put there.
+                    throw HarnessException("harness/$SETTINGS: ${expected.message?.lineSequence()?.first()}")
                 }
             settings.problem()?.let { throw HarnessException("harness/$SETTINGS: $it") }
             val instructions =

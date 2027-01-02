@@ -35,6 +35,8 @@ kover {
 tasks.test {
     inputs.dir(rootProject.file("harness")).withPropertyName("harness").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("harness", rootProject.file("harness").path)
+    // Whoever wrote the harness reads in the log of the build what is wrong with it, not only that something is.
+    testLogging.setExceptionFormat("full")
 }
 
 listOf("runtimeClasspath", "testRuntimeClasspath").forEach { configurationName ->
