@@ -66,6 +66,11 @@ class Question(
         }
     }
 
+    /** After two refusals Android asks the owner no more, and the button would do nothing without a word. */
+    fun refused() {
+        mutableState.value = Asked(trouble = R.string.microphone_refused)
+    }
+
     /** A question that was taken back ends with a broken link too, and that is no trouble. */
     private suspend fun phoneIsLost() {
         if (currentCoroutineContext().isActive) mutableState.value = Asked(trouble = R.string.phone_lost)
