@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.kover) apply false
 }
 
-// One number names a version: how many commits `main` holds. No file in the repository carries it, so a
-// copy that pulls this repository's changes never meets a conflict over a version or a changelog. The
-// release workflow passes it in; a build on a developer's machine is version 1 and never updates itself.
+// One number names a version. No file in the repository carries it, so a copy that pulls this repository's
+// changes never meets a conflict over a version or a changelog. The release workflow counts it and passes
+// it in; a build on a developer's machine is version 1 and never updates itself.
 extra["versionNumber"] = System.getenv("VERSION_NUMBER")?.toInt() ?: 1

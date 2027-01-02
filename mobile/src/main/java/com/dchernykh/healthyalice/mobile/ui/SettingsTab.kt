@@ -55,7 +55,8 @@ internal fun SettingsTab(app: AssistantApp) =
 
         Heading(R.string.keys)
         Text(stringResource(R.string.keys_about))
-        Key(app.secrets, SecretStore.MODEL, stringResource(R.string.key_model))
+        val model = app.harness.settings.model
+        if (model.isChosen) Key(app.secrets, app.modelKey, stringResource(R.string.key_model, model.host))
         // The owner's own tools name the keys they need in the harness.
         app.harness.secrets.forEach { Key(app.secrets, SecretStore.ofTool(it), it) }
         if (app.updater.isOn) Key(app.secrets, SecretStore.UPDATES, stringResource(R.string.key_updates))
@@ -96,7 +97,13 @@ private fun Key(
     title: String,
 ) {
     var typed by remember { mutableStateOf("") }
-    var isKept by remember { mutableStateOf(secrets.has(name)) }
+    var isKept by remember { mutableStateOf(secrets.isTyped(name)) }
+    val state =
+        when {
+            isKept -> R.string.key_is_kept
+            secrets.has(name) -> R.string.key_is_built_in
+            else -> R.string.key_is_missing
+        }
     val focus = LocalFocusManager.current
 
     fun keep(value: String?) {
@@ -112,7 +119,7 @@ private fun Key(
         onValueChange = { typed = it },
         modifier = Modifier.fillMaxWidth(),
         label = { Text(title) },
-        supportingText = { Text(stringResource(if (isKept) R.string.key_is_kept else R.string.key_is_missing)) },
+        supportingText = { Text(stringResource(state)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

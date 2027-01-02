@@ -58,10 +58,11 @@
     <string name="microphone_watch_about">Часы, когда их коснулись</string>
     <string name="watch_speaks">На вопросы с часов отвечают часы</string>
     <string name="keys">Ключи</string>
-    <string name="keys_about">Хранятся только на этом телефоне, в зашифрованном виде, и больше не показываются.</string>
-    <string name="key_model">Языковая модель</string>
+    <string name="keys_about">Введённое здесь хранится только на этом телефоне, в зашифрованном виде, и больше не показывается.</string>
+    <string name="key_model">Языковая модель, %1$s</string>
     <string name="key_updates">Токен GitHub для обновлений из приватного репозитория</string>
     <string name="key_is_kept">Сохранён. Чтобы заменить, введите другой</string>
+    <string name="key_is_built_in">Пришёл вместе с приложением. Чтобы заменить, введите другой</string>
     <string name="key_is_missing">Ещё не введён</string>
     <string name="save">Сохранить</string>
     <string name="forget">Забыть</string>
@@ -89,7 +90,9 @@
     <string name="model_no_key">У меня нет ключа к языковой модели. Введите его в настройках приложения.</string>
     <string name="model_key_refused">Языковая модель не принимает ключ. Проверьте его в настройках приложения.</string>
     <string name="model_limit_reached">У языковой модели кончился лимит или деньги. Попробуйте позже или загляните в свой аккаунт.</string>
-    <string name="model_no_connection">Не могу связаться с языковой моделью. Проверьте интернет.</string>
+    <string name="model_no_answer">Языковая модель не отвечает. Проверьте интернет или попробуйте чуть позже.</string>
+    <string name="model_question_refused">Сервис языковой модели не принимает мой вопрос. Почему, написано на экране телефона.</string>
+    <string name="model_declined">Языковая модель отказалась на это отвечать.</string>
     <string name="model_unexpected_answer">Не поняла ответ языковой модели. Попробуйте ещё раз.</string>
     <string name="nothing_plays">Ничего из этого включить не получилось.</string>
     <string name="watch_not_allowed">Микрофон часов выключен в настройках телефона.</string>

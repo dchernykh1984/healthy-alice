@@ -60,10 +60,11 @@
     <string name="microphone_watch_about">The watch, when it is tapped</string>
     <string name="watch_speaks">Questions asked on the watch are answered by the watch</string>
     <string name="keys">Keys</string>
-    <string name="keys_about">They stay on this phone, encrypted, and are never shown again.</string>
-    <string name="key_model">Language model</string>
+    <string name="keys_about">What you type here stays on this phone, encrypted, and is never shown again.</string>
+    <string name="key_model">Language model, %1$s</string>
     <string name="key_updates">GitHub token for updates from a private repository</string>
     <string name="key_is_kept">Kept. Type another to replace it</string>
+    <string name="key_is_built_in">Came with the app. Type another to replace it</string>
     <string name="key_is_missing">Not typed yet</string>
     <string name="save">Save</string>
     <string name="forget">Forget</string>
@@ -91,7 +92,9 @@
     <string name="model_no_key">I have no key to the language model. Type it into the app\u2019s settings.</string>
     <string name="model_key_refused">The language model does not accept the key. Check it in the app\u2019s settings.</string>
     <string name="model_limit_reached">The language model is out of its limit or money. Try later or look into your account.</string>
-    <string name="model_no_connection">I cannot reach the language model. Check the internet.</string>
+    <string name="model_no_answer">The language model does not answer. Check the internet, or try a little later.</string>
+    <string name="model_question_refused">The language model\u2019s service does not take my question. The phone\u2019s screen says why.</string>
+    <string name="model_declined">The language model will not answer that.</string>
     <string name="model_unexpected_answer">I did not understand the language model\u2019s answer. Try once more.</string>
     <string name="nothing_plays">I could not play any of it.</string>
     <string name="watch_not_allowed">The watch\u2019s microphone is switched off in the phone\u2019s settings.</string>

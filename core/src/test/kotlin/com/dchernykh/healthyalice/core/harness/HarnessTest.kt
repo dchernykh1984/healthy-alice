@@ -150,6 +150,33 @@ class HarnessTest {
         assertTrue(load().settings.model.isChosen)
     }
 
+    private fun model(written: String) = settings.replace("\"baseUrl\": \"https://example.com/v1\"", written)
+
+    @Test
+    fun aServiceTheAppKnowsNeedsNothingButItsName() {
+        val deepSeek = load(model("\"service\": \"DeepSeek\"")).settings.model
+
+        assertTrue(deepSeek.isChosen)
+        assertEquals("https://api.deepseek.com", deepSeek.address)
+        assertEquals("""{"type":"disabled"}""", deepSeek.parameters["thinking"].toString(), "it answers at once")
+
+        val own = """"service": "openai", "baseUrl": "https://example.com/v1/","""
+        val changed = load(model("""$own "extra": { "reasoning_effort": "low", "top_p": 1 }""")).settings.model
+        assertEquals("https://example.com/v1", changed.address)
+        assertEquals("example.com", changed.host, "the same key opens every path of it")
+        assertEquals("""{reasoning_effort="low", top_p=1}""", changed.parameters.toString(), "the owner's word is last")
+
+        val without = load(model(""""service": "openai", "extra": { "reasoning_effort": null }""")).settings.model
+        assertTrue(without.parameters.isEmpty(), "what an older model does not know is taken out")
+    }
+
+    @Test
+    fun aModelThatIsHalfChosenDoesNotBuild() {
+        assertContains(refusal(model("\"service\": \"deepsek\"")), "deepseek, openai")
+        assertContains(refusal(model("\"service\": \"\"")), "\"service\"")
+        assertContains(refusal(model("\"service\": \"openai\"").replace("some-model", "")), "\"name\"")
+    }
+
     @Test
     fun eachMistakeIsNamedInWordsTheOwnerCanActOn() {
         assertContains(refusal(settings.replace("Jarvis", " ")), "name")

@@ -12,6 +12,11 @@ plugins {
 // GitHub Actions. Without it (a developer's machine, a pull request) a release build stays unsigned.
 val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 
+// The language model's key comes the same way, when the owner of a private copy put it there, and ends up inside the
+// app file: whoever has that file has the key.
+val modelKey = System.getenv("LLM_API_KEY").orEmpty().trim()
+require(modelKey.all { it in '!'..'~' && it !in "\"\\" }) { "LLM_API_KEY has a character that no key has" }
+
 android {
     namespace = "com.dchernykh.healthyalice.mobile"
     compileSdk = 37
@@ -31,6 +36,7 @@ android {
         // Where the app looks for its next version. GitHub Actions names the repository it builds, so the
         // app of a copy follows that copy; one built on a developer's machine follows nobody.
         buildConfigField("String", "REPOSITORY", "\"${System.getenv("GITHUB_REPOSITORY").orEmpty()}\"")
+        buildConfigField("String", "LLM_API_KEY", "\"$modelKey\"")
 
         // What phones run. The speech library carries 10 MB for each.
         ndk {

@@ -60,7 +60,10 @@ class AssistantApp :
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     val settings by lazy { PhoneSettings(this) }
-    val secrets by lazy { SecretStore(this) }
+    val modelKey by lazy { SecretStore.ofModel(harness.settings.model.host) }
+    val secrets by lazy {
+        SecretStore(this, mapOf(modelKey to BuildConfig.LLM_API_KEY).filterValues { it.isNotEmpty() })
+    }
     val http = PlatformHttp()
     val speechModel by lazy { SpeechModelFolder(File(noBackupFilesDir, "speech"), harness.settings.speech, http) }
 
@@ -95,7 +98,7 @@ class AssistantApp :
         val tools: List<Tool> =
             listOf(Remember(memory), Forget(memory), Remind(memory, PhoneClock), ControlMusic(player)) +
                 harness.tools.map { tool -> WebTool(tool, http, player) { secrets.read(SecretStore.ofTool(it)) } }
-        val model = ChatModel(harness.settings.model, http) { secrets.read(SecretStore.MODEL) }
+        val model = ChatModel(harness.settings.model, http) { secrets.read(modelKey) }
         Assistant(harness.instructions, model, tools, memory::memory, PhoneClock)
     }
 
@@ -157,7 +160,9 @@ private val ModelTrouble.explanation
             ModelTrouble.NO_KEY -> R.string.model_no_key
             ModelTrouble.KEY_REFUSED -> R.string.model_key_refused
             ModelTrouble.LIMIT_REACHED -> R.string.model_limit_reached
-            ModelTrouble.NO_CONNECTION -> R.string.model_no_connection
+            ModelTrouble.NO_ANSWER -> R.string.model_no_answer
+            ModelTrouble.QUESTION_REFUSED -> R.string.model_question_refused
+            ModelTrouble.DECLINED -> R.string.model_declined
             ModelTrouble.UNEXPECTED_ANSWER -> R.string.model_unexpected_answer
         }
 

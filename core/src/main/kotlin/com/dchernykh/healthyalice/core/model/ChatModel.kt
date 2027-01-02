@@ -1,22 +1,17 @@
 package com.dchernykh.healthyalice.core.model
 
 import com.dchernykh.healthyalice.core.harness.LanguageModel
+import com.dchernykh.healthyalice.core.harness.ModelService
 import com.dchernykh.healthyalice.core.harness.without
 import com.dchernykh.healthyalice.core.net.Http
 import com.dchernykh.healthyalice.core.net.HttpAnswer
 import com.dchernykh.healthyalice.core.net.HttpRequest
 import com.dchernykh.healthyalice.core.tools.Tool
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.IOException
 
@@ -35,7 +30,22 @@ class ModelAnswer(
 )
 
 /** Why there is no answer, one for each thing the owner can do about it. */
-enum class ModelTrouble { NOT_CHOSEN, NO_KEY, KEY_REFUSED, LIMIT_REACHED, NO_CONNECTION, UNEXPECTED_ANSWER }
+enum class ModelTrouble {
+    NOT_CHOSEN,
+    NO_KEY,
+    KEY_REFUSED,
+    LIMIT_REACHED,
+
+    /** No internet, or a service that is down or too busy: from here the two look alike. */
+    NO_ANSWER,
+
+    /** It knows no model of that name, or does not serve this country. The details say what it does not like. */
+    QUESTION_REFUSED,
+
+    /** The model took the question and will not answer it, whether by its own rules or by its maker's. */
+    DECLINED,
+    UNEXPECTED_ANSWER,
+}
 
 class ModelException(
     val trouble: ModelTrouble,
@@ -44,12 +54,14 @@ class ModelException(
     cause: Throwable? = null,
 ) : Exception("$trouble $details", cause)
 
-/** The language model behind any service that speaks the chat-completions protocol with tools. */
+/** The language model that the harness names, whatever protocol its service speaks. */
 class ChatModel(
     private val settings: LanguageModel,
     private val http: Http,
     private val key: () -> String?,
 ) {
+    private val protocol = if (settings.knownService == ModelService.CLAUDE) ClaudeMessages else ChatCompletions
+
     fun answer(
         messages: List<JsonObject>,
         tools: List<Tool>,
@@ -59,7 +71,7 @@ class ChatModel(
         val shown = answer.body.without(listOf(key)).take(SHOWN_CHARS)
         troubleOf(answer.status)?.let { throw ModelException(it, "${answer.status} $shown") }
         return try {
-            parse(answer.body)
+            protocol.read(Json.parseToJsonElement(answer.body).jsonObject)
         } catch (e: IllegalArgumentException) {
             // Not JSON, or a field that is missing or of another kind than the protocol says.
             throw ModelException(ModelTrouble.UNEXPECTED_ANSWER, shown, e)
@@ -69,14 +81,12 @@ class ChatModel(
     private fun ask(
         body: String,
         key: String,
-    ): HttpAnswer {
-        val url = settings.baseUrl.trimEnd('/') + "/chat/completions"
-        return try {
-            http.ask(HttpRequest(url, mapOf("Authorization" to "Bearer $key"), body))
+    ): HttpAnswer =
+        try {
+            http.ask(HttpRequest(settings.address + protocol.path, protocol.headers(key), body))
         } catch (e: IOException) {
-            throw ModelException(ModelTrouble.NO_CONNECTION, e.message.orEmpty(), e)
+            throw ModelException(ModelTrouble.NO_ANSWER, e.message.orEmpty(), e)
         }
-    }
 
     private fun usableKey(): String {
         val key = key()
@@ -94,74 +104,26 @@ class ChatModel(
     private fun troubleOf(status: Int): ModelTrouble? =
         when (status) {
             in 200..299 -> null
-            401, 403 -> ModelTrouble.KEY_REFUSED
+            401 -> ModelTrouble.KEY_REFUSED
             402, 429 -> ModelTrouble.LIMIT_REACHED
+            in 400..499 -> ModelTrouble.QUESTION_REFUSED
+            in 500..599 -> ModelTrouble.NO_ANSWER
             else -> ModelTrouble.UNEXPECTED_ANSWER
         }
 
     private fun body(
         messages: List<JsonObject>,
         tools: List<Tool>,
-    ) = buildJsonObject {
-        put("model", settings.name)
-        put("messages", JsonArray(messages))
-        if (tools.isNotEmpty()) put("tools", JsonArray(tools.map(::described)))
-        settings.extra.forEach { (name, value) -> put(name, value) }
-    }
-
-    private fun described(tool: Tool) =
-        buildJsonObject {
-            put("type", "function")
-            put(
-                "function",
-                buildJsonObject {
-                    put("name", tool.name)
-                    put("description", tool.description)
-                    put("parameters", tool.parameters)
-                },
-            )
-        }
-
-    private fun parse(body: String): ModelAnswer {
-        val choices =
-            Json
-                .parseToJsonElement(body)
-                .jsonObject
-                .field("choices")
-                .jsonArray
-        val first = choices.firstOrNull() ?: throw SerializationException("No choices")
-        val message = first.jsonObject.field("message").jsonObject
-        val calls = (message["tool_calls"] as? JsonArray).orEmpty().map { it.jsonObject.toCall() }
-        return ModelAnswer(message, (message["content"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim(), calls)
-    }
-
-    private fun JsonObject.toCall(): ToolCall {
-        val function = field("function").jsonObject
-        return ToolCall(
-            id = this["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            name = function.field("name").jsonPrimitive.content,
-            arguments = function["arguments"]?.asArguments(),
-        )
-    }
-
-    private fun JsonObject.field(name: String) = this[name] ?: throw SerializationException("No $name")
-
-    /** The protocol says a string that holds JSON; a call without arguments may come as an empty one. */
-    private fun JsonElement.asArguments(): JsonObject? {
-        val text = jsonPrimitive.content.ifBlank { "{}" }
-        return try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (_: SerializationException) {
-            null
-        }
-    }
+    ) = JsonObject(
+        mapOf("model" to JsonPrimitive(settings.name)) + protocol.question(messages, tools) + settings.parameters,
+    )
 
     private companion object {
         const val SHOWN_CHARS = 300
     }
 }
 
-/** The messages a conversation is made of, as the protocol writes them. */
+/** The messages a conversation is made of besides the model's own, as [ChatCompletions] writes them. */
 object Messages {
     fun system(text: String) = message("system", text)
 

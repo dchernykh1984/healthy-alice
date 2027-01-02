@@ -57,7 +57,7 @@ class AssistantTest {
         vararg more: Tool,
     ) = Assistant(
         instructions = "Be brief.",
-        model = ChatModel(LanguageModel("https://example.com/v1", "some-model"), service) { "k" },
+        model = ChatModel(LanguageModel(baseUrl = "https://example.com/v1", name = "some-model"), service) { "k" },
         tools = listOf(Remember(memory), Forget(memory), Remind(memory, clock), *more),
         memory = { memory.memory },
         clock = clock,

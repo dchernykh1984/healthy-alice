@@ -34,11 +34,48 @@ scripts/signing-key.sh
 
 Back up the folder it names.
 
-**3. Describe your assistant** in `harness/`: see [what each file does](harness/README.md). Editing in the
+**3. Choose its language model.** The app knows three services. Make an account with one of them, top it up and make an
+API key:
+
+| `LLM_SERVICE` | `LLM_MODEL` to begin with | Where its keys are made |
+| --- | --- | --- |
+| `deepseek` | `deepseek-flash` | [platform.deepseek.com](https://platform.deepseek.com) |
+| `claude` | `claude-haiku-5-5` | [platform.claude.com](https://platform.claude.com/keys/api-keys) |
+| `openai` | `gpt-6-luna` | [platform.openai.com](https://platform.openai.com/api-keys) |
+
+Then tell your copy. The last command asks for the key and does not show it:
+
+```bash
+gh variable set LLM_SERVICE --repo <you>/my-alice --body deepseek
+gh variable set LLM_MODEL --repo <you>/my-alice --body deepseek-flash
+gh secret set LLM_API_KEY --repo <you>/my-alice
+```
+
+Git Bash on Windows cannot ask for it. Use the page of your copy there: **Settings, Secrets and variables, Actions**. The
+key is a secret; the other two are variables, and work as secrets too.
+
+[How the three differ](docs/providers.md), what else can be set, and how to ask a service that is none of them.
+
+The key is then inside every app your copy builds, so **give the app file to nobody and never make the copy public**. A
+key typed into the app's **Settings** goes before it: that is the quickest way to replace it, and all you need if you
+would rather leave the key out here.
+
+**The services would rather have it typed.** DeepSeek's
+[terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) say not to expose a key in
+client-side code (2.2) and let it close an account that breaks them (7.2); OpenAI advises
+[never to put one into a mobile app](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+Your app is for you alone, but whether that is exposing is theirs to judge.
+
+DeepSeek keeps what you say to it: [here is what that means](docs/providers.md).
+
+**What you change here later** reaches the phone with the next release. GitHub starts none for it, so start one by hand,
+as in step 5.
+
+**4. Describe your assistant** in `harness/`: see [what each file does](harness/README.md). Editing in the
 browser is enough.
 
-**4. Build it.** Every change on `main` becomes a release by itself in a few minutes, and so does the one you made in
-step 3. If you have made none yet, start the first release by hand:
+**5. Build it.** Every change on `main` becomes a release by itself in a few minutes, and so does the one you made in
+step 4. If you have made none yet, or have changed what you set in step 3, start a release by hand:
 
 ```bash
 gh workflow run release.yml --repo <you>/my-alice
@@ -47,10 +84,10 @@ gh workflow run release.yml --repo <you>/my-alice
 The apps are then on the **Releases** page of your copy: `healthy-alice-mobile.apk` for the phone and
 `healthy-alice-wear.apk` for the watch.
 
-**5. Put it on the phone.** Open the Releases page in the phone's browser, signed in to GitHub, and install
+**6. Put it on the phone.** Open the Releases page in the phone's browser, signed in to GitHub, and install
 `healthy-alice-mobile.apk`. The app opens with a list of what is still missing, and a button next to each:
 
-- the key of your language model ([which one to choose](docs/providers.md)), typed into **Settings**;
+- the key of your language model, unless it came with the app;
 - a voice for your language, notifications, and leave to work while the screen is off;
 - leave to install apps, so that it puts its own new versions in place without asking;
 - **being the phone's assistant**. Without it Android silences the microphone after every restart and every
@@ -62,13 +99,13 @@ Some makers, such as Xiaomi and Huawei, close what works in the background whate
 stops hearing you after a while, [find your phone here](https://dontkillmyapp.com) and allow the app to start by
 itself.
 
-**6. Let it update itself.** A private copy needs a key to its releases: make a
+**7. Let it update itself.** A private copy needs a key to its releases: make a
 [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this one repository with the
 permission **Contents: Read-only** and nothing else, and type it into **Settings**. The phone looks for a new
 version once a day on Wi-Fi, or when you press **Look for a new version** there, and says on its first screen when
 the token has expired.
 
-**7. Put it on the watch**, if you have one with Wear OS 3 or later. Connect the watch to your computer
+**8. Put it on the watch**, if you have one with Wear OS 3 or later. Connect the watch to your computer
 ([how](https://developer.android.com/training/wearables/get-started/debugging)) and run:
 
 ```bash
@@ -133,7 +170,8 @@ and deletes what you choose. A passing question is never written down.
 | --- | --- | --- |
 | The signing key | `~/.healthy-alice` on your computer, and the secrets of GitHub Actions in your copy | You. GitHub never shows a secret again, and a workflow gets it only on `main` |
 | Your harness | Your private copy, and inside the app file built from it | You, and whoever you give the app file to |
-| The keys of the language model and of the tools, and the token for updates | Typed into the app, sealed with a key of the phone's own key store | Only the app on that phone. They are in no backup, never reach the watch and are never shown again |
+| The language model's key, if you handed it to your copy | The secrets of GitHub Actions there, and inside the app file | You, whoever you give the app file to, and any other app on the phone that goes looking for it. A public repository builds its apps without it |
+| The keys you type into the app: of the language model, of the tools, and the token for updates | On the phone, sealed with a key of its own key store | Only the app on that phone. They are in no backup, never reach the watch and are never shown again |
 
 Never write a key or a password into `harness/`: everything in it is packed into the app as it is. A
 harness with a field the app does not know, such as `apiKey`, does not build.

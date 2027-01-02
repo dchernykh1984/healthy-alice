@@ -64,6 +64,13 @@ class ChatModelTest {
     }
 
     @Test
+    fun theEmptyLinesOfAServiceUnderLoadAreNoPartOfItsAnswer() {
+        val late = says("Hello").let { it.copy(body = "\n\n\n" + it.body) }
+
+        assertEquals("Hello", ChatModel(settings, ScriptedService(late)) { "k" }.answer(emptyList(), emptyList()).text)
+    }
+
+    @Test
     fun eachTroubleIsToldApartForTheOwnerCanDoSomethingAboutEach() {
         val fine = says("Hello")
         assertEquals(ModelTrouble.NOT_CHOSEN, trouble(fine, LanguageModel()).trouble)
@@ -72,11 +79,35 @@ class ChatModelTest {
         assertEquals(ModelTrouble.KEY_REFUSED, trouble(fine, key = "k-\u0441ecret").trouble, "a Cyrillic letter in it")
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(429, "slow down")).trouble)
         assertEquals(ModelTrouble.LIMIT_REACHED, trouble(HttpAnswer(402, "top up")).trouble)
+        assertEquals(ModelTrouble.NO_ANSWER, trouble(HttpAnswer(503, "overloaded")).trouble)
         val callOfNothing = """{"choices":[{"message":{"tool_calls":[{"id":"1"}]}}]}"""
         for (odd in listOf("<html>", "{}", """{"choices":[]}""", """{"choices":"none"}""", "[]", callOfNothing)) {
             assertEquals(ModelTrouble.UNEXPECTED_ANSWER, trouble(HttpAnswer(200, odd)).trouble, odd)
         }
-        assertContains(trouble(HttpAnswer(400, "no such model")).details, "no such model")
+        for (status in listOf(400, 403, 404, 422)) {
+            val refused = trouble(HttpAnswer(status, "no such model"))
+            assertEquals(ModelTrouble.QUESTION_REFUSED, refused.trouble, "$status")
+            assertContains(refused.details, "no such model")
+        }
+    }
+
+    @Test
+    fun anAnswerThatBrokeOffIsNotSaidAsIfItWereWhole() {
+        fun endedBy(reason: String) =
+            says("Take the pills only if").let {
+                it.copy(body = it.body.replace("{\"message\"", "{\"finish_reason\":\"$reason\",\"message\""))
+            }
+
+        for (reason in listOf("insufficient_system_resource", "aborted", "error")) {
+            val trouble = trouble(endedBy(reason))
+            assertEquals(ModelTrouble.NO_ANSWER, trouble.trouble, reason)
+            assertContains(trouble.details, reason)
+        }
+        assertEquals(ModelTrouble.DECLINED, trouble(endedBy("content_filter")).trouble)
+        for (reason in listOf("stop", "length", "a word of its own")) {
+            val answer = ChatModel(settings, ScriptedService(endedBy(reason))) { "k" }.answer(emptyList(), emptyList())
+            assertEquals("Take the pills only if", answer.text, reason)
+        }
     }
 
     @Test
@@ -85,7 +116,7 @@ class ChatModelTest {
 
         val trouble = assertFailsWith<ModelException> { offline.answer(emptyList(), emptyList()) }
 
-        assertEquals(ModelTrouble.NO_CONNECTION, trouble.trouble)
+        assertEquals(ModelTrouble.NO_ANSWER, trouble.trouble)
         assertEquals("example.com", trouble.details, "it may be the address that is misspelt")
     }
 

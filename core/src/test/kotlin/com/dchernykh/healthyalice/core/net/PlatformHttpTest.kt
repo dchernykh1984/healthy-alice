@@ -145,6 +145,31 @@ class PlatformHttpTest {
     }
 
     @Test
+    fun aServiceThatOnlySaysItIsStillBusyIsNotWaitedForForEver() {
+        fun busy(
+            path: String,
+            lines: Int,
+        ) = on(path) {
+            it.sendResponseHeaders(200, 0)
+            // The client hangs up in the middle, which is what this test is about.
+            runCatching {
+                repeat(lines) { _ ->
+                    it.responseBody.write("\n".toByteArray())
+                    it.responseBody.flush()
+                    Thread.sleep(20)
+                }
+                it.responseBody.write("{}".toByteArray())
+            }
+        }
+        busy("/busy", lines = 100)
+        busy("/soon", lines = 3)
+
+        assertFailsWith<SocketTimeoutException> { http.ask(HttpRequest("$address/busy")) }
+        // With all the time in the world, for a busy computer is slow to send even these three.
+        assertEquals("\n\n\n{}", PlatformHttp().ask(HttpRequest("$address/soon")).body)
+    }
+
+    @Test
     fun silenceAndAClosedDoorAreBothNoAnswer() {
         on("/slow") { Thread.sleep(900) }
 

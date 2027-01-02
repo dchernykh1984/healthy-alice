@@ -18,6 +18,7 @@ class SecretStoreTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val files = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)
     private val store = SecretStore(context)
+    private val modelKey = SecretStore.ofModel("example.com")
 
     @Before
     @After
@@ -36,13 +37,37 @@ class SecretStoreTest {
 
     @Test
     fun aToolThatCallsItsKeyLikeOneOfTheAppsIsNotGivenTheApps() {
-        for (own in listOf(SecretStore.MODEL, SecretStore.UPDATES)) {
+        for (own in listOf(modelKey, SecretStore.UPDATES)) {
             store.write(own, "the app's")
             assertNull(store.read(SecretStore.ofTool(own)))
 
             store.write(SecretStore.ofTool(own), "the tool's")
             assertEquals("the app's", store.read(own))
         }
+    }
+
+    @Test
+    fun aTypedKeyGoesBeforeTheOneThatCameWithTheApp() {
+        val store = SecretStore(context, mapOf(modelKey to "built in"))
+        assertEquals("built in", store.read(modelKey))
+        assertTrue(store.has(modelKey))
+        assertFalse(store.isTyped(modelKey))
+        assertNull(store.read(SecretStore.ofTool(modelKey)))
+
+        store.write(modelKey, "typed")
+        assertEquals("typed", store.read(modelKey))
+
+        store.write(modelKey, null)
+        assertEquals("built in", store.read(modelKey))
+    }
+
+    @Test
+    fun aKeyTypedForOneServiceIsNotForTheNextOne() {
+        store.write(modelKey, "typed for the first")
+        val other = SecretStore.ofModel("other.example.com")
+
+        assertNull(SecretStore(context).read(other))
+        assertEquals("built in", SecretStore(context, mapOf(other to "built in")).read(other))
     }
 
     @Test
