@@ -37,6 +37,8 @@ class UpdateListener : WearableListenerService() {
     /** Android itself refuses a file that another key has signed. */
     private fun install(app: InputStream) {
         val installer = packageManager.packageInstaller
+        // One that still waits for the owner's word holds the whole app, and Android keeps fifty of them at most.
+        installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
         val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

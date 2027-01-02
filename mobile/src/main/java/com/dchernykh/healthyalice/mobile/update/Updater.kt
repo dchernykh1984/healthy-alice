@@ -110,6 +110,11 @@ class Updater(
     /** Android itself refuses a file that another key has signed. */
     private fun install(file: File): Update {
         val installer = app.packageManager.packageInstaller
+        // One that still waits for the owner's word holds the whole app, and Android keeps fifty of them at most.
+        installer.mySessions.forEach {
+            result(it.sessionId).cancel()
+            installer.abandonSession(it.sessionId)
+        }
         val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(app.packageName)
         params.setRequireUserAction(SessionParams.USER_ACTION_NOT_REQUIRED)
@@ -119,16 +124,14 @@ class Updater(
                 file.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
-            session.commit(result(id))
+            session.commit(result(id).intentSender)
         }
         return Update.INSTALLING
     }
 
     /** Android fills in what came of it, so the intent has to be a mutable one. */
     private fun result(id: Int) =
-        PendingIntent
-            .getBroadcast(app, id, Intent(app, InstallReceiver::class.java), PendingIntent.FLAG_MUTABLE)
-            .intentSender
+        PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java), PendingIntent.FLAG_MUTABLE)
 
     private companion object {
         val NO_ACCESS = setOf(401, 403, 404)
