@@ -87,7 +87,7 @@ class Session(
      * While the assistant thinks or speaks, a room has only one thing to say to it: "stop". Its own voice reaches
      * the microphones too, and it must not obey itself.
      */
-    private val isBusy get() = talk.value.phase == Phase.THINKING || talk.value.phase == Phase.SPEAKING
+    val isBusy get() = talk.value.phase == Phase.THINKING || talk.value.phase == Phase.SPEAKING
 
     /** What a microphone of the room has made out of a phrase that is still going on. */
     fun hearSoFar(phrase: String) {

@@ -10,7 +10,7 @@
     <string name="hearing_failed">Распознавание речи не скачалось. Через минуту попробую ещё раз</string>
     <string name="hearing_wrong_model">Скачалось не то распознавание речи, что названо в harness. Исправьте «speech» в harness/harness.json</string>
     <string name="hearing_on">Слушаю: %1$s</string>
-    <string name="hearing_deaf">Ни один микрофон не даёт звука. Если так и останется, выключите и включите прослушивание</string>
+    <string name="hearing_deaf">Ни один микрофон не даёт звука. Микрофон колонки отдыхает, пока играет музыка. Если музыки нет, а это не проходит, выключите и включите прослушивание</string>
     <string name="microphone_phone">телефон</string>
     <string name="microphone_speaker">колонка</string>
     <string name="microphone_watch">часы</string>

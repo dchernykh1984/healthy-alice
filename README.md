@@ -111,7 +111,7 @@ repository: open the file it names, keep the lines you want, `git commit -a --no
 - While it thinks or speaks, it listens for one thing: its name and "stop".
 - **Settings, Microphones it listens to** is where you tick the sources: the phone, a Bluetooth speaker or headset, the
   watch. Pair the speaker with the phone as usual; answers and music go to it by themselves. Its microphone works
-  only while no music plays: Bluetooth cannot do both well.
+  only while no music plays, from this app or another: Bluetooth cannot do both well.
 - On the watch, open the app and speak. Everything is done by the phone, so it has to be near.
 
 ## What leaves the phone
