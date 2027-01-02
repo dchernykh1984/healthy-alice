@@ -57,6 +57,9 @@ set there takes the place of everything under `model`.
 Make the key for this app alone: it can then be revoked without touching anything else. DeepSeek is paid in advance, so
 what lies there is the most that a leaked key can cost you.
 
+[Claude](https://www.anthropic.com/supported-countries) and
+[OpenAI](https://developers.openai.com/api/docs/supported-countries) answer only in the countries on their lists.
+
 To make them answer at once rather than after a long thought, the app sends each of the three something by itself. What
 you write in `LLM_EXTRA` goes before it, and `null` takes it out:
 

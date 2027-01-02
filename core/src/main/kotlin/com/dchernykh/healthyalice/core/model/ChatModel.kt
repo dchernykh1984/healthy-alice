@@ -39,7 +39,7 @@ enum class ModelTrouble {
     /** No internet, or a service that is down or too busy: from here the two look alike. */
     NO_ANSWER,
 
-    /** Most often it knows no model of that name. The details say what it does not like. */
+    /** It knows no model of that name, or does not serve this country. The details say what it does not like. */
     QUESTION_REFUSED,
 
     /** The model took the question and will not answer it, whether by its own rules or by its maker's. */
@@ -104,7 +104,7 @@ class ChatModel(
     private fun troubleOf(status: Int): ModelTrouble? =
         when (status) {
             in 200..299 -> null
-            401, 403 -> ModelTrouble.KEY_REFUSED
+            401 -> ModelTrouble.KEY_REFUSED
             402, 429 -> ModelTrouble.LIMIT_REACHED
             in 400..499 -> ModelTrouble.QUESTION_REFUSED
             in 500..599 -> ModelTrouble.NO_ANSWER
