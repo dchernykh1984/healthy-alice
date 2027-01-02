@@ -78,7 +78,7 @@ What is packed into the harness now needs no account at all:
 | What you ask for | Where it comes from | Limits |
 | --- | --- | --- |
 | "Play some jazz", "play Radio X" | [Radio Browser](https://www.radio-browser.info), a free community list of internet radio | Stations, not songs |
-| "Tell a fairy tale", "play a podcast about space" | Apple's [podcast search](https://performance-partners.apple.com/search-api); the sound comes from whoever publishes it | About 20 searches a minute. Apple wrote its terms for shops and sites that lead people to its store, so it may object one day; [Podcast Index](https://podcastindex.org), free with a key, is the replacement |
+| "Tell a fairy tale", "play a podcast about space" | Apple's [podcast search](https://performance-partners.apple.com/search-api); the sound comes from whoever publishes it | About 20 searches a minute. Apple wrote its terms for shops and sites that lead people to its store, so it may object one day. [Podcast Index](https://podcastindex.org), free with a key, could take its place, but wants every request signed anew, which takes code and not only a harness |
 
 **A song by its name** is the one thing missing, for the services people pay for do not let a voice assistant in:
 
