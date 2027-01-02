@@ -19,8 +19,8 @@ class UpdateWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val app = applicationContext as AssistantApp
-        val isBusy = app.session.talk.value.phase != Phase.IDLE || app.player.plays.value
-        return if (!isBusy && app.updater.update()) Result.success() else Result.retry()
+        val isBusy = { app.session.talk.value.phase != Phase.IDLE || app.player.plays.value }
+        return if (!isBusy() && app.updater.update(isBusy)) Result.success() else Result.retry()
     }
 
     companion object {
