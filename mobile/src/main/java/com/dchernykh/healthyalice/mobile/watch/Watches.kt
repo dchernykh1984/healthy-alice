@@ -22,7 +22,6 @@ class Watches(
         if (behind.isEmpty()) return
         val file = watchApp()
         behind.forEach { send(file, it) }
-        file.delete()
     }
 
     private suspend fun versions(): Map<String, Int> =
