@@ -1,6 +1,7 @@
 package com.dchernykh.healthyalice.mobile.hear
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.PendingIntent
@@ -94,7 +95,7 @@ class ListeningService : Service() {
     private fun comeForward(listens: Boolean): Boolean {
         // Asked once more in the background, Android would refuse what it has allowed. Of an app with its use of the
         // battery restricted it takes that back, and ends the app if it is not asked for again after the next start.
-        if (listens && foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0) return true
+        if (listens && listening != null && isInForeground()) return true
         if (listens && !mayRecord(this)) return false
         val playing = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         val notification =
@@ -113,6 +114,13 @@ class ListeningService : Service() {
             false
         }
     }
+
+    // An app still learns it of its own services. Their type does not tell: Android 12 and 13 leave it as it was.
+    @Suppress("DEPRECATION")
+    private fun isInForeground() =
+        getSystemService(ActivityManager::class.java)
+            .getRunningServices(Int.MAX_VALUE)
+            .any { it.foreground && it.service.className == ListeningService::class.java.name }
 
     private fun notification(
         hearing: Hearing,
