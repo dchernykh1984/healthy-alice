@@ -76,7 +76,12 @@ class HarnessTest {
         // Everything in the folder is packed into the app in the clear.
         val withKey = settings.replace("\"name\": \"some-model\"", "\"name\": \"some-model\", \"apiKey\": \"sk-123\"")
 
-        assertContains(refusal(withKey), "apiKey")
+        // The whole of it is what the log of a failed build shows.
+        val shown = assertFailsWith<HarnessException> { load(withKey) }.stackTraceToString()
+
+        assertContains(shown, "harness/harness.json")
+        assertContains(shown, "apiKey")
+        assertFalse("sk-123" in shown, shown)
     }
 
     @Test

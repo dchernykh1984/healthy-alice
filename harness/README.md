@@ -1,6 +1,7 @@
 # The harness
 
-What makes this assistant yours. Every change here on `main` becomes a new version of the app.
+What makes this assistant yours. Every change here on `main` becomes a new version of the app. A mistake stops
+the build, and its log under **Actions** names the file and what is wrong in it.
 
 **Everything in this folder is packed into the app as it is, so never write a key or a password here.**
 
