@@ -12,7 +12,8 @@ plays, tells, reminds and answers the way you told it to.
 ## Your own copy
 
 You need a GitHub account, [`git`](https://git-scm.com/downloads), the
-[GitHub CLI](https://cli.github.com) signed in (`gh auth login`) and a JDK 17 (for its `keytool`).
+[GitHub CLI](https://cli.github.com) signed in (`gh auth login`) and a JDK 17 (for its `keytool`). On Windows, give the
+commands below to Git Bash, which comes with `git`: PowerShell does not understand all of them.
 
 **1. Make a private copy.** Use these commands rather than the Fork button: GitHub keeps every fork of a
 public repository public, and your harness says who you are and what you care about.
