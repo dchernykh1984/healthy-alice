@@ -21,7 +21,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 
 enum class Update {
-    /** Nobody has looked yet. */
+    /** Nobody has looked yet, or it was put off. */
     UNKNOWN,
     LOOKING,
     NEWEST,
@@ -44,17 +44,20 @@ class Updater(
 
     private val oneAtATime = Mutex()
 
-    /** False when it is worth trying again later. When this app itself is updated, Android ends it here. */
-    suspend fun update(): Boolean =
+    /**
+     * False when it is worth trying again later. When this app itself is updated, Android ends it here, which is put
+     * off while it [isBusy].
+     */
+    suspend fun update(isBusy: () -> Boolean = { false }): Boolean =
         oneAtATime.withLock {
             mutableState.value = Update.LOOKING
             mutableState.value =
                 try {
-                    withContext(Dispatchers.IO) { bringUpToDate() }
+                    withContext(Dispatchers.IO) { bringUpToDate(isBusy) }
                 } catch (_: IOException) {
                     Update.FAILED
                 }
-            mutableState.value != Update.FAILED
+            mutableState.value !in AGAIN
         }
 
     /** Android could not install it, or the owner said no. */
@@ -62,15 +65,16 @@ class Updater(
         mutableState.value = Update.FAILED
     }
 
-    private suspend fun bringUpToDate(): Update {
+    private suspend fun bringUpToDate(isBusy: () -> Boolean): Update {
         val answer = app.http.ask(HttpRequest(Release.latestUrl(BuildConfig.REPOSITORY), headers("application/json")))
         if (answer.status in NO_ACCESS) return Update.NO_ACCESS
         val release = Release.parse(answer.body).takeIf { answer.isSuccess } ?: throw IOException("No release")
         // The watch first: once this app is updated, nobody is left here to do it.
         Watches(app).update(release.version) { download(release.watchApp, "wear.apk") }
         if (release.version <= BuildConfig.VERSION_CODE) return Update.NEWEST
-        install(download(release.phoneApp, "mobile.apk"))
-        return Update.INSTALLING
+        val newApp = download(release.phoneApp, "mobile.apk")
+        // That took a while, and music, an answer or a reminder may have begun.
+        return if (isBusy()) Update.UNKNOWN else install(newApp)
     }
 
     private fun headers(accept: String): Map<String, String> {
@@ -98,7 +102,7 @@ class Updater(
     }
 
     /** Android itself refuses a file that another key has signed. */
-    private fun install(file: File) {
+    private fun install(file: File): Update {
         val installer = app.packageManager.packageInstaller
         val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(app.packageName)
@@ -112,6 +116,7 @@ class Updater(
             session.commit(result(id))
         }
         file.delete()
+        return Update.INSTALLING
     }
 
     /** Android fills in what came of it, so the intent has to be a mutable one. */
@@ -122,5 +127,6 @@ class Updater(
 
     private companion object {
         val NO_ACCESS = setOf(401, 403, 404)
+        val AGAIN = setOf(Update.FAILED, Update.UNKNOWN)
     }
 }
