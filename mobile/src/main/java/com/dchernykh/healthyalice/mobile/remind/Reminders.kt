@@ -10,6 +10,7 @@ import com.dchernykh.healthyalice.core.memory.Memory
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.Notices
 import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
+import com.dchernykh.healthyalice.mobile.hear.Hearing
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -68,6 +69,8 @@ class ReminderReceiver : BroadcastReceiver() {
         app.reminders.ring()
         val isNewStart =
             intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        if (isNewStart && app.settings.choices.value.hearsRoom && !PhoneAssistant.isChosen(app)) Notices.askForTap(app)
+        // Android tells of a restart late: an owner who has opened the app before that has it listening already.
+        val isDeaf = app.ears.hearing.value == Hearing.Off && app.settings.choices.value.hearsRoom
+        if (isNewStart && isDeaf && !PhoneAssistant.isChosen(app)) Notices.askForTap(app)
     }
 }
