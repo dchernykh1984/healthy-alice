@@ -12,14 +12,14 @@ import com.dchernykh.healthyalice.core.talk.Phase
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import java.util.concurrent.TimeUnit
 
-/** Looks for a new version once a day, when the network costs nothing and nobody is being spoken to. */
+/** Looks for a new version once a day, when the network costs nothing and nobody is being spoken or played to. */
 class UpdateWorker(
     context: Context,
     parameters: WorkerParameters,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val app = applicationContext as AssistantApp
-        val isBusy = app.session.talk.value.phase != Phase.IDLE || app.player.playing.value != null
+        val isBusy = app.session.talk.value.phase != Phase.IDLE || app.player.plays.value
         return if (!isBusy && app.updater.update()) Result.success() else Result.retry()
     }
 

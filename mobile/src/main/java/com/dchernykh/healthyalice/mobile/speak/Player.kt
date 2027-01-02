@@ -38,6 +38,11 @@ class Player(
     val playing: StateFlow<Track?> = mutablePlaying.asStateFlow()
     override val isOn get() = playing.value != null
 
+    private val mutablePlays = MutableStateFlow(false)
+
+    /** Whether it is on and not on pause. A talk or a phone call may silence it for a while. */
+    val plays: StateFlow<Boolean> = mutablePlays.asStateFlow()
+
     private var playlist: Playlist? = null
     private var sounding: MediaPlayer? = null
     private var isReady = false
@@ -191,8 +196,9 @@ class Player(
     // Called after every change of what it looks at. Nobody knows how long the music plays, so the lock has no timeout.
     @SuppressLint("WakelockTimeout")
     private fun soundOrNot() {
+        mutablePlays.value = playlist != null && !isPaused
         // With its screen off the phone would fall asleep between two tries of a station, or while the model thinks.
-        if (isHeld || playlist != null && !isPaused) awake.acquire() else awake.release()
+        if (isHeld || plays.value) awake.acquire() else awake.release()
         // A station goes on without us. Read in silence it costs traffic, and is late when its turn comes again.
         if (isPaused && playlist?.track?.isLive == true) return release()
         val current = sounding?.takeIf { isReady } ?: return
