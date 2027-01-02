@@ -7,6 +7,7 @@ import java.io.InterruptedIOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 data class HttpRequest(
     val url: String,
@@ -37,11 +38,13 @@ class PlatformHttp(
     private val connectTimeoutMs: Int = 10_000,
     private val readTimeoutMs: Int = 60_000,
 ) : Http {
-    override fun ask(request: HttpRequest): HttpAnswer =
-        open(request) { connection ->
+    override fun ask(request: HttpRequest): HttpAnswer {
+        val until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(readTimeoutMs.toLong())
+        return open(request) { connection ->
             val stream = if (connection.responseCode < 400) connection.inputStream else connection.errorStream
-            HttpAnswer(connection.responseCode, stream?.use { it.readUpTo(MAX_BODY_BYTES) }.orEmpty())
+            HttpAnswer(connection.responseCode, stream?.use { it.readUpTo(MAX_BODY_BYTES, until) }.orEmpty())
         }
+    }
 
     /** Hands the connection over once it has answered, for a body too large to hold; closes it afterwards. */
     fun <T> open(
@@ -94,10 +97,15 @@ class PlatformHttp(
         }
 
     // By hand, for InputStream.readNBytes came to Android two versions after the oldest this app runs on.
-    private fun InputStream.readUpTo(limit: Int): String {
+    private fun InputStream.readUpTo(
+        limit: Int,
+        until: Long,
+    ): String {
         val body = ByteArrayOutputStream()
         val buffer = ByteArray(8 * 1024)
         while (body.size() < limit) {
+            // A language model under load sends empty lines for minutes, and no single read takes too long then.
+            if (System.nanoTime() > until) throw SocketTimeoutException("The answer did not come in time")
             val count = read(buffer, 0, minOf(buffer.size, limit - body.size()))
             if (count < 0) break
             body.write(buffer, 0, count)
