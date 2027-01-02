@@ -160,6 +160,7 @@ private val ModelTrouble.explanation
             ModelTrouble.KEY_REFUSED -> R.string.model_key_refused
             ModelTrouble.LIMIT_REACHED -> R.string.model_limit_reached
             ModelTrouble.NO_ANSWER -> R.string.model_no_answer
+            ModelTrouble.QUESTION_REFUSED -> R.string.model_question_refused
             ModelTrouble.UNEXPECTED_ANSWER -> R.string.model_unexpected_answer
         }
 

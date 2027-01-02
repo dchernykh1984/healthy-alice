@@ -84,7 +84,11 @@ class ChatModelTest {
         for (odd in listOf("<html>", "{}", """{"choices":[]}""", """{"choices":"none"}""", "[]", callOfNothing)) {
             assertEquals(ModelTrouble.UNEXPECTED_ANSWER, trouble(HttpAnswer(200, odd)).trouble, odd)
         }
-        assertContains(trouble(HttpAnswer(400, "no such model")).details, "no such model")
+        for (status in listOf(400, 404, 422)) {
+            val refused = trouble(HttpAnswer(status, "no such model"))
+            assertEquals(ModelTrouble.QUESTION_REFUSED, refused.trouble, "$status")
+            assertContains(refused.details, "no such model")
+        }
     }
 
     @Test
