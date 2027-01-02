@@ -36,6 +36,7 @@ data class WebToolSettings(
 
     internal fun problem(): String? {
         val used = place.findAll(url).map { it.groupValues[1] }.toSet()
+        val strange = strange()
         return when {
             !name.matches(toolName) -> "\"name\" is small Latin letters, digits and underscores, at most 64"
             description.isBlank() -> "\"description\" is all the model knows about the tool"
@@ -43,11 +44,17 @@ data class WebToolSettings(
             !namesItsHost(url) -> "the host in \"url\" is fixed: the model must not choose where a key is sent"
             play != null && play.sound.contains(secret) && !namesItsHost(play.sound) ->
                 "the host in \"play.sound\" is fixed when a key is sent there"
+            strange != null -> strange
             used != parameters.keys -> "\"url\" uses $used and \"parameters\" describes ${parameters.keys}"
             holdsKey() -> "write {secret:NAME} instead of the key itself: everything here is packed into the app"
             else -> null
         }
     }
+
+    private fun strange(): String? =
+        url.strange("url", place, secret)
+            ?: headers.values.firstNotNullOfOrNull { it.strange("headers", secret) }
+            ?: play?.strange()
 
     private fun namesItsHost(address: String) =
         address.startsWith("https://") &&
@@ -66,11 +73,23 @@ data class WebToolSettings(
 
     internal companion object {
         val place = Regex("\\{([a-z][a-z0-9_]*)\\}")
-        val secret = Regex("\\{secret:([A-Za-z0-9_]+)\\}")
+        val secret = Regex("\\{secret:([^{}\"]+)\\}")
         private val filledIn = Regex("\\{[^{}]+\\}")
         private val toolName = Regex("[a-z][a-z0-9_]{0,63}")
     }
 }
+
+private val braces = Regex("\\{[^{}\"]*\\}")
+
+/** Names what stands in braces at [place] and is none of the [known] forms: it would be sent, or told, as it stands. */
+internal fun String.strange(
+    place: String,
+    vararg known: Regex,
+): String? =
+    // JSON, which has quotes, is meant to be sent as it stands.
+    braces.find(known.fold(this) { text, form -> text.replace(form, "") })?.let {
+        "\"$place\" holds ${it.value}, which nothing fills in there: harness/README.md says what may stand in braces"
+    }
 
 class WebTool(
     private val settings: WebToolSettings,
