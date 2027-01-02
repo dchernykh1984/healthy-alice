@@ -71,7 +71,7 @@ you write in `LLM_EXTRA` goes before it, and `null` takes it out:
 
 ### Through OpenRouter
 
-One key of [OpenRouter](https://openrouter.ai) opens all four models, so the next one to try is a change of one line.
+One key of [OpenRouter](https://openrouter.ai) opens all four models, so trying another takes no new account.
 `zdr` lets only those companies answer that keep nothing of what you said, and dozens of them serve this model:
 
 ```bash
@@ -83,7 +83,7 @@ gh secret set LLM_API_KEY --repo <you>/my-alice
 gh variable delete LLM_SERVICE --repo <you>/my-alice
 ```
 
-If it misunderstands you, try `google/gemini-helium` with `{"effort": "low"}`.
+If it misunderstands you, try `google/gemini-helium` as `LLM_MODEL`, with `"low"` in place of `"none"` in `LLM_EXTRA`.
 
 **On the way back to one of the three**, set `LLM_SERVICE` again and delete `LLM_BASE_URL` and `LLM_EXTRA`: an address
 goes before the one the app knows, and the new key would be sent to the old place.
