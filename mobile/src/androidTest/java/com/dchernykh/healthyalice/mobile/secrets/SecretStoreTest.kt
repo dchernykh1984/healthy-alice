@@ -35,6 +35,17 @@ class SecretStoreTest {
     }
 
     @Test
+    fun aToolThatCallsItsKeyLikeOneOfTheAppsIsNotGivenTheApps() {
+        for (own in listOf(SecretStore.MODEL, SecretStore.UPDATES)) {
+            store.write(own, "the app's")
+            assertNull(store.read(SecretStore.ofTool(own)))
+
+            store.write(SecretStore.ofTool(own), "the tool's")
+            assertEquals("the app's", store.read(own))
+        }
+    }
+
+    @Test
     fun aForgottenKeyIsGone() {
         store.write("weather", "key")
 

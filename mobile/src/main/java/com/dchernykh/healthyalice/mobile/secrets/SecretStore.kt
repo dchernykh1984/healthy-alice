@@ -80,6 +80,9 @@ class SecretStore(
         /** The GitHub token that lets the app see the releases of a private copy. */
         const val UPDATES = "updates"
 
+        /** A tool names its key itself. Were it to say "model", it would be handed the model's. */
+        fun ofTool(name: String) = "tool:$name"
+
         private const val KEY_STORE = "AndroidKeyStore"
         private const val ALIAS = "secrets"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

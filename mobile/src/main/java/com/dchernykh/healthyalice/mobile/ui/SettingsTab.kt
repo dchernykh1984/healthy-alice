@@ -57,7 +57,7 @@ internal fun SettingsTab(app: AssistantApp) =
         Text(stringResource(R.string.keys_about))
         Key(app.secrets, SecretStore.MODEL, stringResource(R.string.key_model))
         // The owner's own tools name the keys they need in the harness.
-        app.harness.secrets.forEach { Key(app.secrets, it, it) }
+        app.harness.secrets.forEach { Key(app.secrets, SecretStore.ofTool(it), it) }
         if (app.updater.isOn) Key(app.secrets, SecretStore.UPDATES, stringResource(R.string.key_updates))
 
         Heading(R.string.updates)
