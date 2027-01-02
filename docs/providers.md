@@ -6,8 +6,8 @@ Prices and limits were read on the services' own pages on **1 and 2 January 2027
 
 ## The language model
 
-The app speaks the chat-completions protocol, which nearly every service understands, so the choice is a few
-lines in [`harness/harness.json`](../harness/README.md) and a key. Changing your mind costs nothing.
+The app knows three services by name, and any other that speaks the chat-completions protocol, which nearly all do, by
+its address. So the choice is a service, a model and a key. Changing your mind costs nothing.
 
 What matters here is not what matters in a chat window:
 
@@ -29,17 +29,7 @@ A month below is 50 requests a day, 2,500 tokens in and 150 out for each: 3.75M 
 [Artificial Analysis](https://artificialanalysis.ai/models/deepseek-v4-1-flash) at exactly these settings.
 
 **The harness starts with DeepSeek V4.1 Flash, asked at DeepSeek itself.** It is the quickest of the four and as
-able as one ten times its price:
-
-```json
-"model": {
-  "baseUrl": "https://api.deepseek.com",
-  "name": "deepseek-flash",
-  "extra": { "thinking": { "type": "disabled" } }
-}
-```
-
-Know two things about it:
+able as one ten times its price. Know two things about it:
 
 - **at peak hours it costs twice as much**: from 01:00 to 04:00 and from 06:00 to 10:00 UTC on working days
   ([prices](https://api-docs.deepseek.com/quick_start/pricing));
@@ -50,18 +40,37 @@ Know two things about it:
 What nobody has measured is how well any of them calls tools **in Russian**. Say twenty or thirty of your own
 everyday commands to the one you picked before you settle on it.
 
-### Signing in
+### How to choose
 
-1. Make an account at [platform.deepseek.com](https://platform.deepseek.com) and top it up. It is paid in advance,
-   so what lies there is the most that a leaked key can cost you.
-2. Make an API key for this app alone: it can then be revoked without touching anything else.
-3. Hand it to your copy, which is step 3 of [the guide](../README.md#your-own-copy), or type it into the app:
-   **Settings, Keys, Language model**. The key of any other service goes to the same place.
+Five settings of your copy on GitHub say it, as [the guide](../README.md#your-own-copy) shows in step 3, or the same
+fields under `model` in [`harness/harness.json`](../harness/README.md). GitHub's go first, and a service or an address
+set there takes the place of everything under `model`.
+
+| On GitHub | In the harness | What it is |
+| --- | --- | --- |
+| `LLM_SERVICE` | `service` | `deepseek`, `claude` or `openai` |
+| `LLM_MODEL` | `name` | The model, as the service calls it |
+| `LLM_API_KEY` | Never | The key. Always a secret, or not there at all and typed into the app: **Settings, Keys, Language model** |
+| `LLM_BASE_URL` | `baseUrl` | The address of a service that is none of the three |
+| `LLM_EXTRA` | `extra` | Anything else to send with every question, as JSON |
+
+Make the key for this app alone: it can then be revoked without touching anything else. DeepSeek is paid in advance, so
+what lies there is the most that a leaked key can cost you.
+
+To make them answer at once rather than after a long thought, the app sends each of the three something by itself. What
+you write in `LLM_EXTRA` goes before it, and `null` takes it out:
+
+| Service | What the app sends | Mind that |
+| --- | --- | --- |
+| `deepseek` | `{"thinking": {"type": "disabled"}}` | |
+| `openai` | `{"reasoning_effort": "none"}` | Without it the model refuses tools |
+| `claude` | `{"output_config": {"effort": "low"}, "max_tokens": 16000}` | Haiku 5.5 can also be told not to think at all, `{"thinking": {"type": "disabled"}}`; Sonnet 5.6 and Opus 5.6 refuse that. Haiku 4.5 knows no effort: `{"output_config": null}` |
 
 ### Through OpenRouter
 
 One key of [OpenRouter](https://openrouter.ai) opens all four models, so the next one to try is a change of one line.
-`zdr` lets only those companies answer that keep nothing of what you said, and dozens of them serve this model:
+`zdr` lets only those companies answer that keep nothing of what you said, and dozens of them serve this model. In the
+harness:
 
 ```json
 "model": {
@@ -79,13 +88,12 @@ If it misunderstands you, put `google/gemini-helium` there with `"reasoning": { 
 Credits are bought in advance: $5 costs $5.80 with a card. **Set a limit on the key**, such as $3 a month. The terms
 ask for an age of 18 and name no country that is not served; a model's maker may still close a model to some.
 
-### Other services
+### A model of your own
 
-| Service | `baseUrl` | Mind that |
-| --- | --- | --- |
-| [OpenAI](https://developers.openai.com/api/docs/pricing) | `https://api.openai.com/v1` | `"reasoning_effort": "none"` is needed in `extra`, or the model refuses tools |
-| [Anthropic](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) | `https://api.anthropic.com/v1` | It calls this protocol a way to try its models rather than a lasting one, and ignores `reasoning_effort` in it: the model thinks for as long as it likes, which costs seconds |
-| A model of your own | `https://` and your server's address | Any server that speaks the protocol, such as Ollama or vLLM, behind a certificate phones trust |
+Any server that speaks the chat-completions protocol will do, such as Ollama or vLLM, behind a certificate that phones
+trust: `baseUrl` is `https://` and its address, and `name` is what it calls the model.
+
+### What the others keep
 
 [OpenAI](https://developers.openai.com/api/docs/guides/your-data) and
 [Anthropic](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) keep what

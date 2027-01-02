@@ -14,11 +14,13 @@ the build, and its log under **Actions** names the file and what is wrong in it.
 | `language` | The assistant's voice, as a tag: `ru-RU`, `en-US`, `kk-KZ` |
 | `stopWords` | Said after the name, each of these silences the assistant at once |
 | `speech` | The neural network that recognises speech on the phone: the address and the SHA-256 of a model from [alphacephei.com/vosk/models](https://alphacephei.com/vosk/models). Take a `small` one, they are made for phones |
-| `model.baseUrl` | The language model's service, up to and not including `/chat/completions` |
+| `model.service` | Who runs the language model: `deepseek`, `claude` or `openai`. Any other is named by its `model.baseUrl` |
 | `model.name` | The model, as the service calls it |
-| `model.extra` | Anything else the service wants in every request |
+| `model.baseUrl` | Where the service is, up to and not including `/chat/completions`. The three above need none |
+| `model.extra` | Anything else to send with every request. `null` takes out a field that the app sends by itself |
 
-Which model to choose, and what to write for it: [docs/providers.md](../docs/providers.md).
+Which model to choose, and what to write for it: [docs/providers.md](../docs/providers.md). What you have set for your
+copy on GitHub, in [step 3](../README.md#your-own-copy), goes before what stands here.
 
 To get the SHA-256 of a speech model: `curl -L <address> | shasum -a 256`.
 
