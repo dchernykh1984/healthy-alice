@@ -84,12 +84,14 @@ class HarnessTest {
         fun with(extra: String) =
             settings.replace("\"name\": \"some-model\"", "\"name\": \"some-model\", \"extra\": $extra")
 
-        assertContains(refusal(with("{\"api_key\": \"sk-123\"}")), "[api_key]")
+        for (name in listOf("api_key", "X-Auth-Token", "app_id", "appid")) {
+            assertContains(refusal(with("{\"$name\": \"sk-123\"}")), "[$name]")
+        }
         assertContains(refusal(with("{\"proxy\": [{\"Authorization\": \"Bearer sk-123\"}]}")), "[Authorization]")
 
-        val harmless = "{\"max_tokens\": 500, \"prompt_cache_key\": \"jarvis\", \"user\": \"some name\"}"
+        val harmless = """{"max_tokens": 500, "prompt_cache_key": "jarvis", "author": "Lucy", "keywords": "home"}"""
         assertEquals(
-            3,
+            4,
             load(with(harmless))
                 .settings.model.extra.size,
         )
