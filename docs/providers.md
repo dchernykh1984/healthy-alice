@@ -51,7 +51,7 @@ set there takes the place of everything under `model`.
 | `LLM_SERVICE` | `service` | `deepseek`, `claude` or `openai` |
 | `LLM_MODEL` | `name` | The model, as the service calls it |
 | `LLM_API_KEY` | Never | The key. Always a secret, or not there at all and typed into the app: **Settings, Keys, Language model** |
-| `LLM_BASE_URL` | `baseUrl` | The address of a service that is none of the three |
+| `LLM_BASE_URL` | `baseUrl` | The address of a service that is none of the three, up to and not including `/chat/completions` |
 | `LLM_EXTRA` | `extra` | Anything else to send with every question, as JSON |
 
 Make the key for this app alone: it can then be revoked without touching anything else. DeepSeek is paid in advance, so
@@ -94,7 +94,8 @@ ask for an age of 18 and name no country that is not served; a model's maker may
 ### A model of your own
 
 Any server that speaks the chat-completions protocol will do, such as Ollama or vLLM, behind a certificate that phones
-trust: `baseUrl` is `https://` and its address, and `name` is what it calls the model.
+trust. Both answer under `/v1`, so `LLM_BASE_URL` is then `https://<your server>/v1`, and `LLM_MODEL` is what the server
+calls the model.
 
 ### What the others keep
 
