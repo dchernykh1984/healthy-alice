@@ -81,13 +81,15 @@ gh variable set LLM_EXTRA --repo <you>/my-alice --body \
   '{"reasoning": {"effort": "none"}, "provider": {"zdr": true, "sort": "latency"}}'
 gh secret set LLM_API_KEY --repo <you>/my-alice
 gh variable delete LLM_SERVICE --repo <you>/my-alice
+gh workflow run release.yml --repo <you>/my-alice
 ```
 
-If it misunderstands you, try `google/gemini-helium` as `LLM_MODEL`, with `"low"` in place of `"none"` in `LLM_EXTRA`.
+If it misunderstands you, try `google/gemini-helium` as `LLM_MODEL`, with `"low"` in place of `"none"` in `LLM_EXTRA`,
+and start a release again.
 
 **On the way back to one of the three**, delete `LLM_BASE_URL` and `LLM_EXTRA` first: an address goes before the one the
 app knows, and the new key would be sent to the old place. Then set `LLM_SERVICE`, `LLM_MODEL` and `LLM_API_KEY` as in
-[step 3](../README.md#your-own-copy).
+[step 3](../README.md#your-own-copy) and start a release.
 
 Credits are bought in advance: $5 costs $5.80 with a card. **Set a limit on the key**, such as $3 a month. The terms
 ask for an age of 18 and name no country that is not served; a model's maker may still close a model to some.
