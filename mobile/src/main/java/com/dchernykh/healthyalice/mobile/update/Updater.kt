@@ -44,6 +44,9 @@ class Updater(
 
     private val oneAtATime = Mutex()
 
+    /** What is downloaded. None of it stays, least of all the half of a file that has just filled the phone. */
+    private val files = File(app.cacheDir, "update")
+
     /**
      * False when it is worth trying again later. When this app itself is updated, Android ends it here, which is put
      * off while it [isBusy].
@@ -56,6 +59,8 @@ class Updater(
                     withContext(Dispatchers.IO) { bringUpToDate(isBusy) }
                 } catch (_: IOException) {
                     Update.FAILED
+                } finally {
+                    files.deleteRecursively()
                 }
             mutableState.value !in AGAIN
         }
@@ -87,7 +92,8 @@ class Updater(
         url: String,
         name: String,
     ): File {
-        val file = File(app.cacheDir, name)
+        files.mkdirs()
+        val file = File(files, name)
 
         fun save(answer: HttpURLConnection) {
             if (answer.responseCode != HttpURLConnection.HTTP_OK) throw IOException("$name: ${answer.responseCode}")
@@ -115,7 +121,6 @@ class Updater(
             }
             session.commit(result(id))
         }
-        file.delete()
         return Update.INSTALLING
     }
 

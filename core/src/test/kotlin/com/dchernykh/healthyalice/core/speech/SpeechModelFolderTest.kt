@@ -99,6 +99,7 @@ class SpeechModelFolderTest {
 
         assertFailsWith<IOException> { model().install() }
         assertFalse(File(temporary.root, "memory.json").exists())
+        assertFalse(root.exists(), "what failed half way takes no space")
     }
 
     @Test
