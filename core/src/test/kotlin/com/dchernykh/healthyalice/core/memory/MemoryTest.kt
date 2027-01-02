@@ -70,6 +70,7 @@ class MemoryTest {
         val left = memory.afterRinging(due, switchedOn)
         assertEquals(listOf("Birthday"), left.reminders.map { it.text }, "one that never repeats is done with")
         assertTrue(left.due(switchedOn).isEmpty(), "and the other must not ring again at once")
+        assertEquals(left, left.afterRinging(due, switchedOn), "nor lose its turn when it is told so twice")
     }
 
     @Test

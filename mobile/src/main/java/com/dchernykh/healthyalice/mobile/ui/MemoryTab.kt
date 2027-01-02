@@ -1,5 +1,6 @@
 package com.dchernykh.healthyalice.mobile.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.HorizontalDivider
@@ -16,6 +17,7 @@ import com.dchernykh.healthyalice.core.memory.Reminder
 import com.dchernykh.healthyalice.core.memory.Repeat
 import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
+import java.io.IOException
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -25,7 +27,13 @@ internal fun MemoryTab(app: AssistantApp) =
     Page {
         val kept by app.kept.collectAsStateWithLifecycle()
 
-        fun delete(id: Int) = app.memory.change { it.forget(id) }
+        fun delete(id: Int) {
+            try {
+                app.memory.change { it.forget(id) }
+            } catch (_: IOException) {
+                Toast.makeText(app, R.string.not_deleted, Toast.LENGTH_LONG).show()
+            }
+        }
 
         if (kept.facts.isEmpty() && kept.reminders.isEmpty()) Text(stringResource(R.string.nothing_kept))
         if (kept.reminders.isNotEmpty()) Heading(R.string.reminders)

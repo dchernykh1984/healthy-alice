@@ -45,6 +45,7 @@
     <string name="reminders">Напомнит</string>
     <string name="nothing_kept">Пока ничего. Скажите «запомни, что…» или «напомни мне…»</string>
     <string name="delete">Удалить</string>
+    <string name="not_deleted">Не удалено. Возможно, на телефоне кончилось место.</string>
     <string name="repeat_daily">каждый день</string>
     <string name="repeat_weekly">каждую неделю</string>
     <string name="repeat_monthly">каждый месяц</string>

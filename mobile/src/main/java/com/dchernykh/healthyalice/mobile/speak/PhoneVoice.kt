@@ -82,8 +82,8 @@ class PhoneVoice(
         text: String,
         onSound: (Int, ByteArray) -> Unit,
     ) {
-        // The engine insists on a file, which nobody reads.
-        val file = File.createTempFile("voice", null, context.cacheDir)
+        // The engine insists on a file, which nobody reads. It makes it itself, and on a full phone says no.
+        val file = File(context.cacheDir, "voice")
         try {
             speak(text, onSound) { piece, id -> engine.synthesizeToFile(piece, Bundle(), file, id) }
         } finally {
