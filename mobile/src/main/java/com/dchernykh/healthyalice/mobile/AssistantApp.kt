@@ -60,8 +60,9 @@ class AssistantApp :
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     val settings by lazy { PhoneSettings(this) }
+    val modelKey by lazy { SecretStore.ofModel(harness.settings.model.host) }
     val secrets by lazy {
-        SecretStore(this, mapOf(SecretStore.MODEL to BuildConfig.LLM_API_KEY).filterValues { it.isNotEmpty() })
+        SecretStore(this, mapOf(modelKey to BuildConfig.LLM_API_KEY).filterValues { it.isNotEmpty() })
     }
     val http = PlatformHttp()
     val speechModel by lazy { SpeechModelFolder(File(noBackupFilesDir, "speech"), harness.settings.speech, http) }
@@ -97,7 +98,7 @@ class AssistantApp :
         val tools: List<Tool> =
             listOf(Remember(memory), Forget(memory), Remind(memory, PhoneClock), ControlMusic(player)) +
                 harness.tools.map { tool -> WebTool(tool, http, player) { secrets.read(SecretStore.ofTool(it)) } }
-        val model = ChatModel(harness.settings.model, http) { secrets.read(SecretStore.MODEL) }
+        val model = ChatModel(harness.settings.model, http) { secrets.read(modelKey) }
         Assistant(harness.instructions, model, tools, memory::memory, PhoneClock)
     }
 

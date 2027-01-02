@@ -163,6 +163,7 @@ class HarnessTest {
         val own = """"service": "openai", "baseUrl": "https://example.com/v1/","""
         val changed = load(model("""$own "extra": { "reasoning_effort": "low", "top_p": 1 }""")).settings.model
         assertEquals("https://example.com/v1", changed.address)
+        assertEquals("example.com", changed.host, "the same key opens every path of it")
         assertEquals("""{reasoning_effort="low", top_p=1}""", changed.parameters.toString(), "the owner's word is last")
 
         val without = load(model(""""service": "openai", "extra": { "reasoning_effort": null }""")).settings.model

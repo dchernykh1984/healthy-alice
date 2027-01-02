@@ -34,7 +34,6 @@ import com.dchernykh.healthyalice.mobile.AssistantApp
 import com.dchernykh.healthyalice.mobile.R
 import com.dchernykh.healthyalice.mobile.assist.PhoneAssistant
 import com.dchernykh.healthyalice.mobile.hear.ListeningService
-import com.dchernykh.healthyalice.mobile.secrets.SecretStore
 import com.dchernykh.healthyalice.mobile.update.Update
 
 /** What is still missing, each with the button that leads there. Empty when all is well. */
@@ -56,7 +55,7 @@ internal fun ToDo(
             listOfNotNull(
                 Missing(R.string.todo_model).takeUnless { app.harness.settings.model.isChosen },
                 Missing(R.string.todo_model_key, R.string.type_key, onSettings)
-                    .takeIf { app.harness.settings.model.isChosen && !app.secrets.has(SecretStore.MODEL) },
+                    .takeIf { app.harness.settings.model.isChosen && !app.secrets.has(app.modelKey) },
                 Missing(R.string.todo_voice, R.string.install_voice) { context.open(TTS_SETTINGS) }
                     .takeIf { canSpeak == false },
                 // Allowed once, and taken away since.

@@ -80,13 +80,13 @@ class SecretStore(
     }
 
     companion object {
-        /** The language model's key. */
-        const val MODEL = "model"
-
         /** The GitHub token that lets the app see the releases of a private copy. */
         const val UPDATES = "updates"
 
-        /** A tool names its key itself. Were it to say "model", it would be handed the model's. */
+        /** The language model's key. It is for one service, and the next one the owner chooses must not see it. */
+        fun ofModel(host: String) = "model:$host"
+
+        /** A tool names its key itself. Were it to say "updates", it would be handed the app's. */
         fun ofTool(name: String) = "tool:$name"
 
         private const val KEY_STORE = "AndroidKeyStore"

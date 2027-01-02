@@ -47,6 +47,9 @@ data class LanguageModel(
     val address get() = baseUrl.ifBlank { knownService?.baseUrl.orEmpty() }.trimEnd('/')
     val parameters get() = (knownService?.extra.orEmpty() + extra).filterValues { it !is JsonNull }
     val isChosen get() = address.isNotEmpty() && name.isNotBlank()
+
+    /** Where a key to this model opens the door. */
+    val host get() = address.substringAfter("://").substringBefore('/')
 }
 
 /** Where the harness is read from: a folder in the tests, the app's assets on the phone. */
