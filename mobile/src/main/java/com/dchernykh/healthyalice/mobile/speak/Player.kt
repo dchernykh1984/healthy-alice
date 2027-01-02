@@ -1,5 +1,6 @@
 package com.dchernykh.healthyalice.mobile.speak
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -19,12 +20,17 @@ import java.io.IOException
 
 /** Plays what the tools found. Called from any thread; everything happens on the main one. */
 class Player(
-    private val context: Context,
+    context: Context,
     /** Nothing of what was found can be played. */
     private val onNothingPlays: () -> Unit,
 ) : Music {
     private val main = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
+    private val awake =
+        context
+            .getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "${context.packageName}:player")
+            .apply { setReferenceCounted(false) }
 
     private val mutablePlaying = MutableStateFlow<Track?>(null)
 
@@ -121,7 +127,6 @@ class Player(
         val next = MediaPlayer()
         sounding = next
         next.setAudioAttributes(sound)
-        next.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         next.setOnPreparedListener {
             isReady = true
             main.removeCallbacks(late)
@@ -148,6 +153,7 @@ class Player(
         } catch (_: IOException) {
             follow(playlist.broke())
         }
+        soundOrNot()
     }
 
     private fun follow(turn: Turn) {
@@ -177,14 +183,19 @@ class Player(
         playlist = null
         mutablePlaying.value = null
         audio.abandonAudioFocusRequest(musicFocus)
+        soundOrNot()
     }
 
+    // Called after every change of what it looks at. Nobody knows how long the music plays, so the lock has no timeout.
+    @SuppressLint("WakelockTimeout")
     private fun soundOrNot() {
+        // With its screen off the phone would fall asleep between two tries of a station, or while the model thinks.
+        if (isHeld || playlist != null && !isPaused) awake.acquire() else awake.release()
+        // A station goes on without us. Read in silence it costs traffic, and is late when its turn comes again.
+        if (isPaused && playlist?.track?.isLive == true) return release()
         val current = sounding?.takeIf { isReady } ?: return
         when {
             !isPaused && !isHeld && !isInterrupted -> current.start()
-            // A station goes on without us. Read in silence it costs traffic, and is late when its turn comes again.
-            isPaused && playlist?.track?.isLive == true -> release()
             current.isPlaying -> current.pause()
         }
     }
