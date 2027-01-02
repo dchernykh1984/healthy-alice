@@ -55,13 +55,19 @@ data class WebToolSettings(
 
     private fun holdsKey(): Boolean {
         val inHeader = headers.any { (name, value) -> name.contains(keyLike) && !value.contains(secret) }
-        val query = url.substringAfter('?', "").split('&').map { it.split('=', limit = 2) }
-        return inHeader || query.any { (it.first().contains(keyLike)) && !it.getOrElse(1) { "" }.contains(secret) }
+        val fields = listOf(url, play?.sound.orEmpty()).flatMap { it.substringAfter('?', "").split('&') }
+        return inHeader ||
+            fields.any {
+                val value = it.substringAfter('=', "")
+                // What is filled in later, and nothing else, is no key.
+                it.substringBefore('=').contains(keyLike) && !value.contains(secret) && !value.matches(filledIn)
+            }
     }
 
     internal companion object {
         val place = Regex("\\{([a-z][a-z0-9_]*)\\}")
         val secret = Regex("\\{secret:([A-Za-z0-9_]+)\\}")
+        private val filledIn = Regex("\\{[^{}]+\\}")
         private val toolName = Regex("[a-z][a-z0-9_]{0,63}")
     }
 }
