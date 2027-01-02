@@ -91,7 +91,7 @@ class AssistantApp : Application() {
     private val assistant by lazy {
         val tools: List<Tool> =
             listOf(Remember(memory), Forget(memory), Remind(memory, PhoneClock), ControlMusic(player)) +
-                harness.tools.map { WebTool(it, http, player, secrets::read) }
+                harness.tools.map { tool -> WebTool(tool, http, player) { secrets.read(SecretStore.ofTool(it)) } }
         val model = ChatModel(harness.settings.model, http) { secrets.read(SecretStore.MODEL) }
         Assistant(harness.instructions, model, tools, memory::memory, PhoneClock)
     }
